@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		32EC6EB33070213500EF8343 /* Architecture.md in Resources */ = {isa = PBXBuildFile; fileRef = 32EC6EB13070213400EF8343 /* Architecture.md */; };
 		32EC6EB53070215C00EF8343 /* AGENTS.md in Resources */ = {isa = PBXBuildFile; fileRef = 32EC6EB43070215400EF8343 /* AGENTS.md */; };
+		32FB96D730C2B73600F3017C /* PrivacyPolicy.md in Resources */ = {isa = PBXBuildFile; fileRef = 32FB96D630C2B73600F3017C /* PrivacyPolicy.md */; };
 		F10000000000000000000001 /* EstradiolPK in Frameworks */ = {isa = PBXBuildFile; productRef = F10000000000000000000002 /* EstradiolPK */; };
 /* End PBXBuildFile section */
 
@@ -35,6 +36,7 @@
 		32EC6E5C307003F600EF8343 /* fembieUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = fembieUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		32EC6EB13070213400EF8343 /* Architecture.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = Architecture.md; sourceTree = "<group>"; };
 		32EC6EB43070215400EF8343 /* AGENTS.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AGENTS.md; sourceTree = "<group>"; };
+		32FB96D630C2B73600F3017C /* PrivacyPolicy.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = PrivacyPolicy.md; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -107,6 +109,7 @@
 			isa = PBXGroup;
 			children = (
 				32EC6EB13070213400EF8343 /* Architecture.md */,
+				32FB96D630C2B73600F3017C /* PrivacyPolicy.md */,
 			);
 			path = Docs;
 			sourceTree = "<group>";
@@ -236,6 +239,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				32EC6EB53070215C00EF8343 /* AGENTS.md in Resources */,
+				32FB96D730C2B73600F3017C /* PrivacyPolicy.md in Resources */,
 				32EC6EB33070213500EF8343 /* Architecture.md in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -420,7 +424,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = fembie/fembie.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 2MP528VYLB;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -454,7 +458,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = fembie/fembie.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 5;
+				CURRENT_PROJECT_VERSION = 6;
 				DEVELOPMENT_TEAM = 2MP528VYLB;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
