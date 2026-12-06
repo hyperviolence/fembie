@@ -1,0 +1,62 @@
+{
+  "formatVersion": 1,
+  "appVersion": "1.0",
+  "regimens": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "ester": "Estradiol Enanthate (EEn)",
+      "doseMilligramsOfEster": 5,
+      "route": "im",
+      "intervalHours": 168,
+      "effectiveFrom": "2026-10-01T10:00:00Z",
+      "effectiveUntil": null,
+      "timeZoneIdentifier": "Europe/Berlin",
+      "injectionEvents": [],
+      "color": null,
+      "individualDoseOnly": false
+    }
+  ],
+  "injectionEvents": [],
+  "checkIns": [
+    {
+      "id": "22222222-2222-4222-8222-222222222221",
+      "recordedAt": "2026-11-07T10:00:00Z",
+      "mood": 6,
+      "libido": 5,
+      "energy": 6,
+      "customRatings": []
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "recordedAt": "2026-11-14T10:00:00Z",
+      "mood": 7,
+      "libido": 6,
+      "energy": 7,
+      "customRatings": []
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222223",
+      "recordedAt": "2026-11-21T10:00:00Z",
+      "mood": 8,
+      "libido": 7,
+      "energy": 7,
+      "customRatings": []
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222224",
+      "recordedAt": "2026-11-28T10:00:00Z",
+      "mood": 8,
+      "libido": 8,
+      "energy": 8,
+      "customRatings": []
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222225",
+      "recordedAt": "2026-12-03T10:00:00Z",
+      "mood": 9,
+      "libido": 8,
+      "energy": 9,
+      "customRatings": []
+    }
+  ]
+}
