@@ -88,6 +88,21 @@ select **Any iOS Device (arm64)**, and choose **Product → Archive**. Distribut
 through the Organizer using your own Apple Developer account and App Store
 Connect app record.
 
+### Pull request build check
+
+[The build workflow](.github/workflows/build.yml) runs the unsigned simulator
+build above for every pull request targeting `main`, pushes to `main`, merge
+queue groups, and manual runs. Its stable status check is **iOS Simulator build**.
+It uses the `macos-26` runner's default Xcode and logs the toolchain and SDK.
+
+Merge enforcement is configured separately in GitHub's `main` ruleset: require
+**iOS Simulator build** from GitHub Actions, require the branch to be up to date,
+and retain the existing rules and no-bypass policy. Bootstrap by opening the
+workflow PR and verifying its real check succeeds before adding the requirement;
+a workflow file alone does not enforce merging. Manual runs become available
+once the workflow is on the default branch. Existing PRs need an update or reopen
+after the workflow reaches `main` to trigger their build check.
+
 ## Project structure
 
 - `fembie/Features`: Levels, Regimen, Wellbeing, Labs, and Settings screens and logic.
