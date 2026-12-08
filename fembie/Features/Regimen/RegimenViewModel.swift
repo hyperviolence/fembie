@@ -309,6 +309,10 @@ final class RegimenViewModel {
     }
 
     private func makeDraft() throws -> Regimen {
+        // Preserve imported unsupported routes until the user explicitly selects IM.
+        if selectedEster == .estradiolUndecyclate, selectedRoute != .intramuscular {
+            throw LevelsPredictionError.unsupportedRegimen
+        }
         guard let dose = parseNumber(dose) else { throw RegimenValidationError.invalidDose }
         guard let intervalValue = parseNumber(interval) else { throw RegimenValidationError.invalidInterval }
         let id = editingRegimenID ?? UUID()

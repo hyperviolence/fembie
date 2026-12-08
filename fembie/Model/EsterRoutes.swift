@@ -3,9 +3,9 @@ import Foundation
 struct EsterRoutes {
     static func getRoutes(ester: EstradiolType) -> [EstradiolRoute] {
         switch ester {
-        case .estradiolEnanthate, .estradiolUndecyclate:
+        case .estradiolEnanthate:
             return [.subcutaneous, .intramuscular]
-        case .estradiolValerate:
+        case .estradiolValerate, .estradiolUndecyclate:
             return [.intramuscular]
         case .estradiolOral:
             return [.oral, .sublingual]
