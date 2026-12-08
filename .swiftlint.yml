@@ -1,0 +1,18 @@
+# Keep all default rules; enforce the repository's guidance on force unwraps too.
+opt_in_rules:
+  - force_unwrapping
+
+included:
+  - fembie
+  - fembieTests
+  - fembieUITests
+  - Packages/EstradiolPK
+
+# SwiftPM and Xcode output is generated, not maintained source.
+excluded:
+  - "**/.build"
+  - "**/.swiftpm"
+  - "**/DerivedData"
+
+allow_zero_lintable_files: false
+check_for_updates: false

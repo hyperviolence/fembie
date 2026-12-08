@@ -35,6 +35,9 @@ jobs:
           xcrun swift --version
           xcrun --sdk iphonesimulator --show-sdk-version
 
+      - name: Lint Swift source
+        run: ./scripts/lint.sh
+
       - name: Build for iOS Simulator
         run: |
           xcodebuild build \

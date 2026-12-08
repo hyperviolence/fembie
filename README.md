@@ -88,11 +88,46 @@ select **Any iOS Device (arm64)**, and choose **Product → Archive**. Distribut
 through the Organizer using your own Apple Developer account and App Store
 Connect app record.
 
+### SwiftLint
+
+From the repository root, run the same strict lint command used by CI:
+
+```sh
+./scripts/lint.sh
+```
+
+The script downloads the official SwiftLint **0.65.1** portable tool to a temporary
+folder, verifies its pinned SHA-256 and version, and removes it when finished.
+It requires macOS, the active Xcode toolchain, and network access; no global
+installation or application dependency is added. `.swiftlint.yml` retains all
+default rules and enables `force_unwrapping`. It covers the app, application and UI tests, and the complete
+`EstradiolPK` package including its manifest and tests. Only generated SwiftPM
+and Xcode output directories are excluded.
+
+`.swiftlint-baseline.json` records **220 existing findings** as legacy debt:
+217 default-rule findings and 3 force-unwrap findings across 86 files. These
+findings have not been fixed. Strict lint fails on new findings, including new
+warnings; CI never updates the baseline or changes Swift source.
+
+To deliberately regenerate the baseline after reviewing the full set of current
+findings, run:
+
+```sh
+./scripts/lint.sh --update-baseline
+./scripts/lint.sh
+```
+
+The update command captures all findings without reading the old baseline. It
+exits unsuccessfully while findings exist, but still writes the baseline; run the
+second command separately afterward. Review the baseline diff with the related
+source changes before committing. Do not refresh it merely to make CI pass.
+
 ### Pull request build check
 
-[The build workflow](.github/workflows/build.yml) runs the unsigned simulator
-build above for every pull request targeting `main`, pushes to `main`, merge
-queue groups, and manual runs. Its stable status check is **iOS Simulator build**.
+[The build workflow](.github/workflows/build.yml) runs strict lint followed by the
+unsigned simulator build above for every pull request targeting `main`, pushes to
+`main`, merge queue groups, and manual runs. Its stable status check is
+**iOS Simulator build**.
 It uses the `macos-26` runner's default Xcode and logs the toolchain and SDK.
 
 Merge enforcement is configured separately in GitHub's `main` ruleset: require
