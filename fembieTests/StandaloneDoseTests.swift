@@ -4,7 +4,7 @@ import Testing
 
 @MainActor
 struct StandaloneDoseTests {
-    @Test(arguments: [EstradiolType.estradiolEnanthate, .estradiolValerate, .estradiolGel])
+    @Test(arguments: [EstradiolType.estradiolEnanthate, .estradiolValerate, .estradiolUndecyclate, .estradiolGel])
     func supportedFormulationsCanBeRecordedWithoutARegimen(_ ester: EstradiolType) async throws {
         let directory = URL.temporaryDirectory.appending(path: "StandaloneDose-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -61,7 +61,7 @@ struct StandaloneDoseTests {
         #expect(!points.isEmpty)
     }
 
-    @Test(arguments: [EstradiolType.estradiolUndecyclate, .estradiolOral, .estradiolPatch])
+    @Test(arguments: [EstradiolType.estradiolOral, .estradiolPatch])
     func unsupportedFormulationsCannotBeSaved(_ ester: EstradiolType) async throws {
         let directory = URL.temporaryDirectory.appending(path: "UnsupportedDose-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
