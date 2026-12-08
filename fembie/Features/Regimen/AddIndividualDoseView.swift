@@ -33,6 +33,9 @@ struct AddIndividualDoseView: View {
                             Text(option.displayName).tag(option)
                         }
                     }
+                    if ester == .estradiolUndecyclate, route == .subcutaneous {
+                        UndecylateSubcutaneousNotice()
+                    }
                     DatePicker("Dose date", selection: $date)
                     TextField("Dose (mg)", text: $dose)
                         .keyboardType(.decimalPad)

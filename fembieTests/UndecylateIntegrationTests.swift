@@ -6,7 +6,7 @@ import EstradiolPK
 struct UndecylateIntegrationTests {
     private let start = Date(timeIntervalSince1970: 1_700_000_000)
 
-    @MainActor @Test func selectingUndecylateUsesOnlyIMAndPersistsLegacyRepresentation() async throws {
+    @MainActor @Test func selectingUndecylateDefaultsToIMAndPersistsLegacyRepresentation() async throws {
         let directory = URL.temporaryDirectory.appending(path: "Undecylate-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
         let repository = FileTrackingRepository(baseURL: directory)
@@ -15,7 +15,7 @@ struct UndecylateIntegrationTests {
         model.selectedRoute = .subcutaneous
         model.selectedEster = .estradiolUndecyclate
         #expect(model.selectedRoute == .intramuscular)
-        #expect(EsterRoutes.getRoutes(ester: .estradiolUndecyclate) == [.intramuscular])
+        #expect(EsterRoutes.getRoutes(ester: .estradiolUndecyclate) == [.intramuscular, .subcutaneous])
         #expect(EstradiolType.estradiolUndecyclate.rawValue == "eun")
         #expect(EstradiolType.estradiolUndecyclate.displayName == "Estradiol Undecyclate (EUn)")
         model.dose = "4"
@@ -38,22 +38,22 @@ struct UndecylateIntegrationTests {
         #expect(reloaded.canSave)
     }
 
-    @MainActor @Test func unsupportedImportedSubcutaneousRegimenStaysUnchangedUntilExplicitRouteChoice() async throws {
+    @MainActor @Test func unsupportedImportedOralRegimenStaysUnchangedUntilExplicitRouteChoice() async throws {
         let start = start
         let regimen = try Regimen(id: UUID(), ester: "Estradiol Undecyclate (EUn)",
-            doseMilligramsOfEster: 4, route: .subcutaneous, intervalHours: 28 * 24,
+            doseMilligramsOfEster: 4, route: .oral, intervalHours: 28 * 24,
             effectiveFrom: start, effectiveUntil: nil, timeZoneIdentifier: "UTC")
         let repository = TestTrackingRepository(regimens: [regimen])
         let model = RegimenViewModel(repository: repository, clock: { start })
         await model.load()
         let loaded = try #require(model.savedRegimen)
-        #expect(loaded.route == .subcutaneous)
+        #expect(loaded.route == .oral)
         #expect(LevelsPredictionCalculator.model(for: loaded) == nil)
         model.beginEditing(loaded)
-        #expect(model.selectedRoute == .subcutaneous)
+        #expect(model.selectedRoute == .oral)
         #expect(!model.canSave)
         #expect(!(await model.saveRegimen()))
-        #expect(try await repository.regimens().first?.route == .subcutaneous)
+        #expect(try await repository.regimens().first?.route == .oral)
         model.selectedRoute = .intramuscular
         #expect(model.canSave)
         #expect(await model.saveRegimen())
@@ -65,7 +65,7 @@ struct UndecylateIntegrationTests {
         let start = start
         let model = RegimenViewModel(repository: repository, clock: { start })
         await model.load()
-        for route in EstradiolRoute.allCases where route != .intramuscular {
+        for route in EstradiolRoute.allCases where route != .intramuscular && route != .subcutaneous {
             let regimen = try Regimen(id: UUID(), ester: EstradiolType.estradiolUndecyclate.displayName,
                 doseMilligramsOfEster: 4, route: route, intervalHours: 28 * 24,
                 effectiveFrom: start, effectiveUntil: nil, timeZoneIdentifier: "UTC")

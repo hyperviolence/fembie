@@ -31,6 +31,9 @@ struct RegimenFormSection: View {
                     Text(route.displayName).tag(route)
                 }
             }
+            if model.selectedEster == .estradiolUndecyclate, model.selectedRoute == .subcutaneous {
+                UndecylateSubcutaneousNotice()
+            }
             TextField(model.selectedEster == .estradiolGel ? "Estradiol per application (mg)" : "Dose (mg)", text: $model.dose)
                 .keyboardType(.decimalPad)
             if model.selectedEster == .estradiolGel {

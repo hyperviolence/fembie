@@ -78,10 +78,11 @@ individuals, and extrapolating its linear dose response or long tail is not
 independent clinical evidence. The historical populations are not a validation
 cohort for all people using fembie.
 
-This port supports **IM only**. It does not adapt the rates for SC, and does not
-use upstream's separate `EUn casubq` model. Imported EUn records with unsupported
-routes remain stored as recorded and produce an unavailable-model state; editing
-one requires explicitly selecting IM before saving a supported regimen.
+This model supports **IM only**. Its coefficients are unchanged by the separate
+[experimental EUn SC adaptation](UndecylateSubcutaneous.md), which uses an
+explicit IM-derived assumption rather than upstream's separate `EUn casubq` fit.
+Unsupported routes remain stored as recorded and produce an unavailable-model
+state until a supported route is explicitly selected.
 
 The app retains the existing `eun` key and legacy spelling
 `Estradiol Undecyclate (EUn)` in persisted ester names for data compatibility.

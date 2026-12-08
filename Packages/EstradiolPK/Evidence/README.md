@@ -2,6 +2,8 @@
 
 - [Generic transdermal gel](TransdermalGel.md): original dose-only approximation
   using EstroGel and Divigel prescribing information; not clinically validated.
+- [Undecylate subcutaneous](UndecylateSubcutaneous.md): experimental IM-derived
+  assumption with a 10% lower depot release rate; not an SC fit or clinically validated.
 - [Undecylate intramuscular](UndecylateIntramuscular.md): pinned Estrannaise port
   with historical-source and clinical-validation limitations.
 - [Valerate intramuscular](ValerateIntramuscular.md): Estrannaise port.
