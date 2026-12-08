@@ -122,21 +122,26 @@ exits unsuccessfully while findings exist, but still writes the baseline; run th
 second command separately afterward. Review the baseline diff with the related
 source changes before committing. Do not refresh it merely to make CI pass.
 
-### Pull request build check
+### Required pull request checks
 
-[The build workflow](.github/workflows/build.yml) runs strict lint followed by the
-unsigned simulator build above for every pull request targeting `main`, pushes to
-`main`, merge queue groups, and manual runs. Its stable status check is
-**iOS Simulator build**.
-It uses the `macos-26` runner's default Xcode and logs the toolchain and SDK.
+[The build workflow](.github/workflows/build.yml) runs strict lint and the unsigned
+simulator build above as independent jobs for every pull request targeting `main`,
+pushes to `main`, merge queue groups, and manual runs. Its stable status checks are
+**SwiftLint** and **iOS Simulator build**. Both use the `macos-26` runner's default
+Xcode and log the selected toolchain; the lint command also logs its verified
+SwiftLint version. A failed lint check does not skip the build check.
 
 Merge enforcement is configured separately in GitHub's `main` ruleset: require
-**iOS Simulator build** from GitHub Actions, require the branch to be up to date,
-and retain the existing rules and no-bypass policy. Bootstrap by opening the
-workflow PR and verifying its real check succeeds before adding the requirement;
-a workflow file alone does not enforce merging. Manual runs become available
-once the workflow is on the default branch. Existing PRs need an update or reopen
-after the workflow reaches `main` to trigger their build check.
+both **SwiftLint** and **iOS Simulator build** from GitHub Actions, require the
+branch to be up to date, and retain the existing rules and no-bypass policy. A PR
+must remain unmergeable while either required check is missing, pending, or
+failing. Bootstrap a new check by opening the workflow PR, verifying both real
+checks succeed on its final commit, then adding **SwiftLint** with its observed
+GitHub Actions app identity to the existing required-check rule while preserving
+**iOS Simulator build** and all other settings. A workflow file alone does not
+enforce merging. Manual runs become available once the workflow is on the default
+branch. Existing PRs need an update or reopen after the workflow reaches `main`
+to trigger both checks.
 
 ## Project structure
 
