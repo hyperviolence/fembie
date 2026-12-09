@@ -30,8 +30,12 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
         if ester == EstradiolType.estradiolValerate.displayName, route == .intramuscular {
             return ValerateIntramuscularModel()
         }
-        if ester == EstradiolType.estradiolUndecyclate.displayName, route == .intramuscular {
-            return UndecylateIntramuscularModel()
+        if ester == EstradiolType.estradiolUndecyclate.displayName {
+            switch route {
+            case .intramuscular: return UndecylateIntramuscularModel()
+            case .subcutaneous: return UndecylateSubcutaneousModel()
+            default: return nil
+            }
         }
         guard ester == EstradiolType.estradiolEnanthate.displayName else { return nil }
         switch route {

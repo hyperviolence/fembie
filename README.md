@@ -14,8 +14,8 @@ available. Availability depends on release status and your region.
 
 - Save a regimen and track scheduled, confirmed, skipped, or moved injections.
 - Plot estimated estradiol levels and their rate of change, with supported
-  estradiol enanthate intramuscular and subcutaneous models, intramuscular
-  valerate and undecylate models, plus a generic transdermal gel approximation
+  estradiol enanthate and undecylate intramuscular and subcutaneous models,
+  intramuscular valerate, plus a generic transdermal gel approximation
   using only the applied estradiol dose in mg.
 - Record mood, libido, and energy check-ins and overlay each check-in at its recorded time on the
   level charts.
@@ -175,7 +175,7 @@ the software.
 Contributions to fembie's own code are intended to use the same GPL v3 license
 and App Store permission. Retain existing copyright and third-party notices.
 
-The enanthate, intramuscular valerate, and intramuscular undecylate prediction
+The enanthate, intramuscular valerate, and undecylate prediction
 models are native Swift ports/adaptations of
 [Estrannaise](https://github.com/WHSAH/estrannaise.js). The original model code
 and parameters are MIT licensed, Copyright © 2025 alix. Their license remains in
@@ -190,3 +190,6 @@ in [TransdermalGel.md](Packages/EstradiolPK/Evidence/TransdermalGel.md).
 The intramuscular undecylate port and its evidence limitations are documented in
 [UndecylateIntramuscular.md](Packages/EstradiolPK/Evidence/UndecylateIntramuscular.md).
 Numerical agreement with upstream models is not clinical validation.
+The [experimental undecylate SC adaptation](Packages/EstradiolPK/Evidence/UndecylateSubcutaneous.md)
+assumes a 10% lower IM depot release rate; it is not fitted to SC data, does not
+account for carrier oil, and is not clinically validated.
