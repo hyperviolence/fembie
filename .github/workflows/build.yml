@@ -82,29 +82,10 @@ jobs:
       - name: Run prediction package tests
         run: swift test --package-path Packages/EstradiolPK
 
+      - name: Test simulator setup helper
+        if: ${{ !cancelled() }}
+        run: python3 -m unittest discover -s scripts/tests -v
+
       - name: Run app unit tests
         if: ${{ !cancelled() }}
-        run: |
-          set -euo pipefail
-          destinations="$RUNNER_TEMP/fembie-destinations.txt"
-          xcodebuild -project fembie.xcodeproj -scheme fembie -showdestinations | tee "$destinations"
-          simulator_id=$(awk '
-            /^[[:space:]]*(Available destinations for|Destinations compatible with)/ { available = 1; next }
-            /^[[:space:]]*(Ineligible destinations for|Destinations incompatible with)/ { available = 0 }
-            available && /platform:iOS Simulator,/ && /name:iPhone/ && !/error:/ && !found {
-              match($0, /id:[^,}]*/)
-              print substr($0, RSTART + 3, RLENGTH - 3)
-              found = 1
-            }
-          ' "$destinations")
-          if [[ ! "$simulator_id" =~ ^[[:xdigit:]]{8}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{4}-[[:xdigit:]]{12}$ ]]; then
-            echo "::error::No compatible installed iPhone simulator was found for the fembie scheme."
-            exit 1
-          fi
-          echo "Testing on iPhone simulator $simulator_id"
-          xcodebuild test \
-            -project fembie.xcodeproj \
-            -scheme fembie \
-            -destination "platform=iOS Simulator,id=$simulator_id" \
-            -only-testing:fembieTests \
-            CODE_SIGNING_ALLOWED=NO
+        run: python3 scripts/run_app_tests.py

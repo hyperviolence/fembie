@@ -133,10 +133,16 @@ also logs its verified SwiftLint version. A failed check does not skip the other
 jobs.
 
 **Tests** runs the complete `EstradiolPK` package suite with SwiftPM and the
-`fembieTests` app unit-test target on an installed iPhone simulator compatible with
-the scheme. It discovers the simulator from Xcode's available destinations and
-fails if none is compatible. UI tests are excluded. Both test suites are attempted
-even if the package tests fail; either suite failing makes **Tests** fail.
+`fembieTests` app unit-test target using `python3 scripts/run_app_tests.py`. The
+helper reads the app's resolved deployment minimum and the selected simulator SDK,
+then creates a temporary iPhone from the newest available installed iOS runtime
+within those bounds and its supported device types. It boots that device with a
+bounded wait, tests using its explicit UUID, and shuts down and deletes only that
+device afterward. Default simulator devices are not required. The helper logs the
+runtime inventory and fails if no compatible runtime or iPhone type is installed;
+it does not download runtimes or skip tests. CI also runs the helper's stdlib unit
+tests with `python3 -m unittest discover -s scripts/tests -v`. UI tests are excluded.
+Both test suites are attempted even if the package tests fail; either suite failing makes **Tests** fail.
 
 Merge enforcement is configured separately in GitHub's `main` ruleset: require
 **SwiftLint**, **iOS Simulator build**, and **Tests** from GitHub Actions, require
