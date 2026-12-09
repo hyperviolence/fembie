@@ -132,9 +132,13 @@ class LifecycleTests(unittest.TestCase):
         self.assertIn(f"platform=iOS Simulator,id={DEVICE_ID}", test)
         self.assertIn("-only-testing:fembieTests", test)
         self.assertIn("CODE_SIGNING_ALLOWED=NO", test)
+        test_options = next(options for command, options in self.commands if "test" in command)
+        self.assertEqual(test_options["timeout"], helper.TEST_TIMEOUT_SECONDS)
+        self.assertEqual(helper.TEST_TIMEOUT_SECONDS, 900)
         boot, options = next((command, options) for command, options in self.commands if "bootstatus" in command)
         self.assertEqual(boot[-2:], [DEVICE_ID, "-b"])
         self.assertEqual(options["timeout"], helper.BOOT_TIMEOUT_SECONDS)
+        self.assertEqual(helper.BOOT_TIMEOUT_SECONDS, 600)
         for command, _ in self.commands:
             if "shutdown" in command or "delete" in command:
                 self.assertEqual(command[-1], DEVICE_ID)

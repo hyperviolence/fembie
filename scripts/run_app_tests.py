@@ -11,7 +11,8 @@ import uuid
 
 PROJECT_ARGUMENTS = ["-project", "fembie.xcodeproj", "-scheme", "fembie"]
 ROOT = Path(__file__).resolve().parent.parent
-BOOT_TIMEOUT_SECONDS = 180
+BOOT_TIMEOUT_SECONDS = 600
+TEST_TIMEOUT_SECONDS = 900
 
 
 def version_number(value):
@@ -114,7 +115,7 @@ def run_tests():
             "xcodebuild", "test", *PROJECT_ARGUMENTS,
             "-destination", f"platform=iOS Simulator,id={simulator_id}",
             "-only-testing:fembieTests", "CODE_SIGNING_ALLOWED=NO",
-        ], cwd=ROOT, check=True, timeout=1200)
+        ], cwd=ROOT, check=True, timeout=TEST_TIMEOUT_SECONDS)
     finally:
         failed = sys.exc_info()[0] is not None
         # shutdown can report failure when Xcode has already stopped the device.

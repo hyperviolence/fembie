@@ -136,8 +136,10 @@ jobs.
 `fembieTests` app unit-test target using `python3 scripts/run_app_tests.py`. The
 helper reads the app's resolved deployment minimum and the selected simulator SDK,
 then creates a temporary iPhone from the newest available installed iOS runtime
-within those bounds and its supported device types. It boots that device with a
-bounded wait, tests using its explicit UUID, and shuts down and deletes only that
+within those bounds and its supported device types. It allows up to 10 minutes for
+a cold boot and initial data migration, then up to 15 minutes for app tests using
+that device's explicit UUID. The Tests job has a 35-minute limit for package tests,
+setup, app tests, and cleanup. The helper shuts down and deletes only its owned
 device afterward. Default simulator devices are not required. The helper logs the
 runtime inventory and fails if no compatible runtime or iPhone type is installed;
 it does not download runtimes or skip tests. CI also runs the helper's stdlib unit
