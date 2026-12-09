@@ -82,7 +82,8 @@ If SwiftData is configured to use CloudKit:
 
 ## PR instructions
 
-- If installed, make sure SwiftLint returns no warnings or errors before committing.
+- Run `./scripts/lint.sh` before committing. It downloads and verifies the pinned SwiftLint tool; no global installation is required. New warnings and errors must be resolved.
+- Baseline updates are explicit, reviewed maintenance using `./scripts/lint.sh --update-baseline`; never regenerate the baseline automatically in CI.
 
 
 ## Xcode MCP
