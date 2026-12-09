@@ -56,40 +56,6 @@ final class RegimenViewModel {
         effectiveUntil = now.addingTimeInterval(90 * 86_400)
     }
 
-    var recurringRegimens: [Regimen] { regimens.filter(\.isRecurring) }
-    var activeRegimens: [Regimen] { regimens.filter { $0.isEffective(at: now) } }
-    var savedRegimen: Regimen? {
-        editingRegimenID.flatMap { id in regimens.first { $0.id == id } }
-            ?? activeRegimens.last ?? recurringRegimens.last(where: { $0.effectiveFrom <= now }) ?? recurringRegimens.first
-    }
-    var isEditing: Bool { editingRegimenID != nil }
-    var validationMessage: String? {
-        do {
-            let draft = try makeDraft()
-            _ = try schedule.eventCount(for: draft, through: schedule.horizon(for: draft, now: now))
-            return nil
-        } catch { return error.localizedDescription }
-    }
-    var canSave: Bool { !isBusy && validationMessage == nil }
-    var visibleEvents: [InjectionEvent] {
-        let events = regimens.flatMap(\.injectionEvents).sorted { $0.scheduledAt < $1.scheduledAt }
-        let past = events.filter { $0.scheduledAt <= now }
-        let future = events.filter { $0.scheduledAt > now }
-        return Array(past.suffix(pastCount)) + Array(future.prefix(futureCount))
-    }
-    var hasMorePast: Bool {
-        regimens.flatMap(\.injectionEvents).filter { $0.scheduledAt <= now }.count > pastCount
-    }
-    var hasMoreFuture: Bool {
-        regimens.flatMap(\.injectionEvents).filter { $0.scheduledAt > now }.count > futureCount
-    }
-    var regimenTitle: String {
-        guard let savedRegimen else { return "Saved regimen" }
-        if savedRegimen.effectiveFrom > now { return "Upcoming regimen" }
-        if let until = savedRegimen.effectiveUntil, until <= now { return "Ended regimen" }
-        return "Current regimen"
-    }
-
     func refreshTime() { now = clock() }
 
     func load() async {
@@ -115,33 +81,6 @@ final class RegimenViewModel {
             loadError = "Could not load your regimens: \(error.localizedDescription)"
             hasLoaded = false
         }
-    }
-
-    func beginAddingRegimen() {
-        editingRegimenID = nil
-        selectedColor = nil
-        selectedEster = .estradiolEnanthate
-        selectedRoute = .intramuscular
-        dose = ""
-        interval = ""
-        intervalUnit = .days
-        firstInjection = now
-        hasEffectiveUntil = false
-        effectiveUntil = now.addingTimeInterval(90 * 86_400)
-    }
-
-    func beginEditing(_ regimen: Regimen) {
-        editingRegimenID = regimen.id
-        selectedColor = regimen.color
-        selectedEster = EstradiolType.allCases.first { $0.displayName == regimen.ester } ?? .estradiolEnanthate
-        selectedRoute = regimen.route
-        dose = regimen.doseMilligramsOfEster.formatted(.number.locale(locale).grouping(.never))
-        intervalUnit = .days
-        interval = (regimen.intervalHours / 24).formatted(.number.locale(locale).grouping(.never)
-            .precision(.significantDigits(1...15)))
-        firstInjection = regimen.effectiveFrom
-        hasEffectiveUntil = regimen.effectiveUntil != nil
-        effectiveUntil = regimen.effectiveUntil ?? regimen.effectiveFrom.addingTimeInterval(90 * 86_400)
     }
 
     func resetData() async throws {
@@ -308,6 +247,75 @@ final class RegimenViewModel {
         } catch { present("Could not extend the schedule: \(error.localizedDescription)") }
     }
 
+    private func present(_ message: String) {
+        alertMessage = message
+        showAlert = true
+    }
+}
+
+// Form state, editing, and validation share the observable model’s stored properties.
+extension RegimenViewModel {
+    var recurringRegimens: [Regimen] { regimens.filter(\.isRecurring) }
+    var activeRegimens: [Regimen] { regimens.filter { $0.isEffective(at: now) } }
+    var savedRegimen: Regimen? {
+        editingRegimenID.flatMap { id in regimens.first { $0.id == id } }
+            ?? activeRegimens.last ?? recurringRegimens.last(where: { $0.effectiveFrom <= now }) ?? recurringRegimens.first
+    }
+    var isEditing: Bool { editingRegimenID != nil }
+    var validationMessage: String? {
+        do {
+            let draft = try makeDraft()
+            _ = try schedule.eventCount(for: draft, through: schedule.horizon(for: draft, now: now))
+            return nil
+        } catch { return error.localizedDescription }
+    }
+    var canSave: Bool { !isBusy && validationMessage == nil }
+    var visibleEvents: [InjectionEvent] {
+        let events = regimens.flatMap(\.injectionEvents).sorted { $0.scheduledAt < $1.scheduledAt }
+        let past = events.filter { $0.scheduledAt <= now }
+        let future = events.filter { $0.scheduledAt > now }
+        return Array(past.suffix(pastCount)) + Array(future.prefix(futureCount))
+    }
+    var hasMorePast: Bool {
+        regimens.flatMap(\.injectionEvents).filter { $0.scheduledAt <= now }.count > pastCount
+    }
+    var hasMoreFuture: Bool {
+        regimens.flatMap(\.injectionEvents).filter { $0.scheduledAt > now }.count > futureCount
+    }
+    var regimenTitle: String {
+        guard let savedRegimen else { return "Saved regimen" }
+        if savedRegimen.effectiveFrom > now { return "Upcoming regimen" }
+        if let until = savedRegimen.effectiveUntil, until <= now { return "Ended regimen" }
+        return "Current regimen"
+    }
+
+    func beginAddingRegimen() {
+        editingRegimenID = nil
+        selectedColor = nil
+        selectedEster = .estradiolEnanthate
+        selectedRoute = .intramuscular
+        dose = ""
+        interval = ""
+        intervalUnit = .days
+        firstInjection = now
+        hasEffectiveUntil = false
+        effectiveUntil = now.addingTimeInterval(90 * 86_400)
+    }
+
+    func beginEditing(_ regimen: Regimen) {
+        editingRegimenID = regimen.id
+        selectedColor = regimen.color
+        selectedEster = EstradiolType.allCases.first { $0.displayName == regimen.ester } ?? .estradiolEnanthate
+        selectedRoute = regimen.route
+        dose = regimen.doseMilligramsOfEster.formatted(.number.locale(locale).grouping(.never))
+        intervalUnit = .days
+        interval = (regimen.intervalHours / 24).formatted(.number.locale(locale).grouping(.never)
+            .precision(.significantDigits(1...15)))
+        firstInjection = regimen.effectiveFrom
+        hasEffectiveUntil = regimen.effectiveUntil != nil
+        effectiveUntil = regimen.effectiveUntil ?? regimen.effectiveFrom.addingTimeInterval(90 * 86_400)
+    }
+
     private func makeDraft() throws -> Regimen {
         // Preserve imported unsupported EUn routes until a supported route is selected.
         if selectedEster == .estradiolUndecyclate,
@@ -345,10 +353,5 @@ final class RegimenViewModel {
               parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return nil }
         let strategy = FloatingPointParseStrategy(format: FloatingPointFormatStyle<Double>.number.locale(locale), lenient: false)
         return try? strategy.parse(text)
-    }
-
-    private func present(_ message: String) {
-        alertMessage = message
-        showAlert = true
     }
 }

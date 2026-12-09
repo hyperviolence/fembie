@@ -22,7 +22,10 @@ struct UndecylateSubcutaneousModelTests {
             #expect(abs(point.estradiolPicogramsPerMilliliter - value) < 1e-12)
         }
         #expect(model.modelIdentifier == "fembie/undecylate-subcutaneous/im-k1-90-percent/v1")
-        #expect(model.modelSource == "Experimental fembie assumption: Estrannaise EUn IM with 10% lower depot release; not fitted to SC data or clinically validated.")
+        #expect(model.modelSource == """
+            Experimental fembie assumption: Estrannaise EUn IM with 10% lower depot release; \
+            not fitted to SC data or clinically validated.
+            """)
     }
 
     @Test func matchesPinnedJavaScriptRepeatedDoseFixtures() throws {
@@ -132,25 +135,34 @@ struct UndecylateSubcutaneousModelTests {
         var serumEster = 0.0
         var estradiol = 0.0
         var index = 0
-        func slopes(_ d: Double, _ s: Double, _ e: Double) -> (Double, Double, Double) {
-            (-0.015561 * d, 0.015561 * d - 6.528 * s, 6.528 * s - 2.285 * e)
+        func slopes(_ depot: Double, _ serumEster: Double, _ estradiol: Double) -> CompartmentSlopes {
+            CompartmentSlopes(depot: -0.015561 * depot,
+                              serumEster: 0.015561 * depot - 6.528 * serumEster,
+                              estradiol: 6.528 * serumEster - 2.285 * estradiol)
         }
         for (day, point) in zip(days, points) {
             let target = Int((day / step).rounded())
             while index < target {
-                let a = slopes(depot, serumEster, estradiol)
-                let b = slopes(depot + step * a.0 / 2, serumEster + step * a.1 / 2,
-                               estradiol + step * a.2 / 2)
-                let c = slopes(depot + step * b.0 / 2, serumEster + step * b.1 / 2,
-                               estradiol + step * b.2 / 2)
-                let d = slopes(depot + step * c.0, serumEster + step * c.1, estradiol + step * c.2)
-                depot += step * (a.0 + 2 * b.0 + 2 * c.0 + d.0) / 6
-                serumEster += step * (a.1 + 2 * b.1 + 2 * c.1 + d.1) / 6
-                estradiol += step * (a.2 + 2 * b.2 + 2 * c.2 + d.2) / 6
+                let firstStage = slopes(depot, serumEster, estradiol)
+                let secondStage = slopes(depot + step * firstStage.depot / 2,
+                                         serumEster + step * firstStage.serumEster / 2,
+                                         estradiol + step * firstStage.estradiol / 2)
+                let thirdStage = slopes(depot + step * secondStage.depot / 2,
+                                        serumEster + step * secondStage.serumEster / 2,
+                                        estradiol + step * secondStage.estradiol / 2)
+                let fourthStage = slopes(depot + step * thirdStage.depot,
+                                         serumEster + step * thirdStage.serumEster,
+                                         estradiol + step * thirdStage.estradiol)
+                depot += step * (firstStage.depot + 2 * secondStage.depot
+                                 + 2 * thirdStage.depot + fourthStage.depot) / 6
+                serumEster += step * (firstStage.serumEster + 2 * secondStage.serumEster
+                                     + 2 * thirdStage.serumEster + fourthStage.serumEster) / 6
+                estradiol += step * (firstStage.estradiol + 2 * secondStage.estradiol
+                                    + 2 * thirdStage.estradiol + fourthStage.estradiol) / 6
                 index += 1
             }
             #expect(abs(point.estradiolPicogramsPerMilliliter - 471.5 * estradiol) < 1e-8)
-            let rate = slopes(depot, serumEster, estradiol).2 * 471.5 / 24
+            let rate = slopes(depot, serumEster, estradiol).estradiol * 471.5 / 24
             #expect(abs(point.rateOfChangePicogramsPerMilliliterPerHour - rate) < 1e-8)
         }
         #expect(try #require(points.last).estradiolPicogramsPerMilliliter > 0)
@@ -167,10 +179,17 @@ struct UndecylateSubcutaneousModelTests {
         for candidate in models {
             let points = try candidate.predict(doses: [dose], at: timestamps)
             let weighted = points.enumerated().reduce(0.0) { total, item in
-                let weight = item.offset == 0 || item.offset == intervals ? 1.0 : (item.offset.isMultiple(of: 2) ? 2 : 4)
+                let weight = item.offset == 0 || item.offset == intervals
+                    ? 1.0 : (item.offset.isMultiple(of: 2) ? 2 : 4)
                 return total + weight * item.element.estradiolPicogramsPerMilliliter
             }
             #expect(abs(weighted * step / 3 - 471.5 / 2.285) < 1e-4)
         }
+    }
+
+    private struct CompartmentSlopes {
+        let depot: Double
+        let serumEster: Double
+        let estradiol: Double
     }
 }

@@ -8,12 +8,15 @@ struct UndecylateSubcutaneousIntegrationTests {
 
     @MainActor @Test func routeSelectionKeepsIMAndSCProvenanceDistinct() {
         let ester = EstradiolType.estradiolUndecyclate.displayName
-        let im = LevelsPredictionCalculator.model(ester: ester, route: .intramuscular)
-        let sc = LevelsPredictionCalculator.model(ester: ester, route: .subcutaneous)
-        #expect(im?.modelIdentifier == "estrannaise/undecylate-intramuscular/v1")
-        #expect(sc?.modelIdentifier == "fembie/undecylate-subcutaneous/im-k1-90-percent/v1")
-        #expect(sc?.modelSource == "Experimental fembie assumption: Estrannaise EUn IM with 10% lower depot release; not fitted to SC data or clinically validated.")
-        #expect(im?.modelSource == "Model source: Estrannaise by alix")
+        let intramuscular = LevelsPredictionCalculator.model(ester: ester, route: .intramuscular)
+        let subcutaneous = LevelsPredictionCalculator.model(ester: ester, route: .subcutaneous)
+        #expect(intramuscular?.modelIdentifier == "estrannaise/undecylate-intramuscular/v1")
+        #expect(subcutaneous?.modelIdentifier == "fembie/undecylate-subcutaneous/im-k1-90-percent/v1")
+        #expect(subcutaneous?.modelSource == """
+            Experimental fembie assumption: Estrannaise EUn IM with 10% lower depot release; \
+            not fitted to SC data or clinically validated.
+            """)
+        #expect(intramuscular?.modelSource == "Model source: Estrannaise by alix")
         #expect(EsterRoutes.getRoutes(ester: .estradiolUndecyclate) == [.intramuscular, .subcutaneous])
     }
 
@@ -86,15 +89,15 @@ struct UndecylateSubcutaneousIntegrationTests {
 
     @MainActor @Test func mixedIMAndSCUseTheirRespectiveResponsesAndBothProvenances() async throws {
         let end = start.addingTimeInterval(86_400)
-        let im = try Regimen(id: UUID(), ester: EstradiolType.estradiolUndecyclate.displayName,
+        let intramuscular = try Regimen(id: UUID(), ester: EstradiolType.estradiolUndecyclate.displayName,
             doseMilligramsOfEster: 4, route: .intramuscular, intervalHours: 28 * 24,
             effectiveFrom: start, effectiveUntil: end, timeZoneIdentifier: "UTC")
-        let sc = try Regimen(id: UUID(), ester: EstradiolType.estradiolUndecyclate.displayName,
+        let subcutaneous = try Regimen(id: UUID(), ester: EstradiolType.estradiolUndecyclate.displayName,
             doseMilligramsOfEster: 2, route: .subcutaneous, intervalHours: 28 * 24,
             effectiveFrom: start, effectiveUntil: end, timeZoneIdentifier: "UTC")
         let now = start.addingTimeInterval(90 * 86_400)
         let levels = LevelsViewModel()
-        await levels.refresh(input: LevelsPredictionInput(regimens: [sc, im]), now: now)
+        await levels.refresh(input: LevelsPredictionInput(regimens: [subcutaneous, intramuscular]), now: now)
         let actual = try #require(levels.current)
         let imPoint = try UndecylateIntramuscularModel().predict(
             doses: [.init(timestamp: start, milligramsOfEster: 4)], at: [now])[0]
