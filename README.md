@@ -12,7 +12,8 @@ available. Availability depends on release status and your region.
 
 ## Features
 
-- Save a regimen and track scheduled, confirmed, skipped, or moved injections.
+- Save multiple regimens and individual doses, and track scheduled, confirmed,
+  skipped, or moved injections.
 - Plot estimated estradiol levels and their rate of change, with supported
   estradiol enanthate, undecylate, and valerate intramuscular and subcutaneous
   models, plus a generic transdermal gel approximation
@@ -166,6 +167,16 @@ the new check.
 - `fembie/Services`: injection scheduling and local notifications.
 - `Packages/EstradiolPK`: prediction models and their numerical tests.
 - `fembieTests`: application logic, persistence, and chart regression tests.
+
+## Documentation
+
+- [Architecture](Docs/Architecture.md): app structure, storage, predictions,
+  notifications, and optional iCloud sync, including release setup.
+- [Privacy policy](Docs/PrivacyPolicy.md): data practices and user choices;
+  this policy is also linked from the app.
+- [Model evidence](Packages/EstradiolPK/Evidence/README.md): the seven model
+  notes covering equations, sources, assumptions, and validation limits.
+- [Agent guide](AGENTS.md): repository conventions for Swift and SwiftUI work.
 
 ## License and community access
 

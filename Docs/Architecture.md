@@ -20,47 +20,59 @@ View models use `@MainActor @Observable`; storage and prediction run in actors.
 `FileTrackingRepository` reads and writes JSON in `Application Support/Tracking`.
 Writes are atomic, and loaded records are cached in memory.
 
-- `regimens.json`: the current regimen and its injection events.
-- `checkIns.json`: mood, libido, and energy ratings.
+- `regimens.json`: saved regimens, each with its nested dose events.
+- `checkIns.json`: mood, libido, energy, and custom wellbeing ratings.
 - `labResults.json`: saved blood-test results.
 - `injectionEvents.json`: a separate event API; prediction uses the events inside
-  the saved regimen instead.
+  saved regimens instead.
 
-Saving a new regimen replaces the previous one. Predictions stay in memory.
+Saving inserts or updates a regimen by ID, preserving the other saved regimens.
+Edits update the existing record; there is no separate history of edits or audit trail.
+Predictions stay in memory.
 Calibration and notification preferences are saved in `UserDefaults`.
 
 ## Scheduling and predictions
 
-`InjectionSchedule` spaces injections by elapsed hours and preserves corrections.
+Each recurring regimen has its own effective dates and schedule; regimens can
+overlap. Individual doses can belong to a recurring regimen or stand alone.
+They retain their recorded amounts and times when a recurrence is edited.
+`InjectionSchedule` spaces recurring injections by elapsed hours and preserves
+corrections.
 Untouched past injections are assumed taken; skipped events are excluded, and
 moved events use their actual timestamps. Marking a future injection taken
 records the current time as an override; past moved injections appear confirmed.
 Recurrence dates remain fixed. Loading repairs recognizable entries from the
 earlier edit that overwrote those dates. Future injections remain projections.
 
-Levels sends the saved regimen to `LevelsPredictionCalculator`, which selects
-an EEn intramuscular/subcutaneous model or the generic transdermal gel model
-from `EstradiolPK`. Unsupported formulations or routes show an unavailable state.
+Levels sends all saved regimens to `LevelsPredictionCalculator`, which selects
+an enanthate, valerate, or undecylate intramuscular/subcutaneous model, or the
+generic transdermal gel model, from `EstradiolPK` for each regimen. It sums
+contributions from saved and projected doses across regimens, including remaining
+effects of earlier doses. Unsupported formulations or routes show an unavailable
+state.
 Gel requires only the mg of estradiol in each application. Existing persisted
 `doseMilligramsOfEster` and injection-event field names are retained for storage
 compatibility; for gel their dose is active estradiol applied, not gel weight.
 
-The calculator samples hourly across 14 days before and after now. Levels
-shows concentration and rate of change, refreshing every minute while active.
+The main chart samples hourly across 14 days before and after now. The detail
+chart starts at the earliest regimen start or non-skipped individual dose and
+extends up to 90 days ahead; it can end earlier when every regimen has an end date.
+Levels shows concentration and rate of change, refreshing every minute while
+active.
 A bottom button opens model details, the source link, and MIT attribution.
 Input changes restart the task; cancellation and request revisions prevent
 stale results from replacing newer ones.
 
-Optional calibration uses the latest saved E2 result in pg/mL, dated within
-the current regimen and no later than now. It shifts the whole curve by the
-measurement offset and clamps negative levels to zero. Invalid calibration
+Optional calibration uses the latest saved E2 result in pg/mL, dated no earlier
+than the earliest saved regimen start and no later than now. It shifts the whole
+curve by the measurement offset and clamps negative levels to zero. Invalid calibration
 falls back to the unadjusted model with an explanation.
 
 ## Wellbeing and labs
 
-Wellbeing saves dated 0–10 mood, libido, and energy ratings and charts daily
-averages. Levels overlays individual check-ins at their recorded timestamps on
-its own independent 0–10 scale.
+Wellbeing saves dated 0–10 mood, libido, energy, and custom ratings and charts
+daily averages. Levels overlays individual check-ins at their recorded timestamps
+on its own independent 0–10 scale.
 Labs supports adding, listing, and deleting results, plus the calibration toggle.
 
 Settings contains the project description in About fembie and a Safety notice
@@ -70,16 +82,23 @@ also cancels its level alerts. Labs and notification preferences are retained.
 
 ## Models and limits
 
-The enanthate models are native Swift ports/adaptations of Estrannaise. The subcutaneous model uses
-the IM parameters with a 10% reduction in the absorption rate (`k1`); this is
-a modeling assumption. Details and MIT attribution are in `Packages/EstradiolPK`.
+The enanthate, valerate, and undecylate models are native Swift ports/adaptations
+of Estrannaise. Each subcutaneous model uses its IM parameters with a 10%
+reduction in the depot release rate (`k1`); this is a modeling assumption,
+not a fitted or clinically validated SC parameter set. Valerate SC is an
+approximation of an approximation, and carrier oil is not accounted for.
+The [model evidence index](../Packages/EstradiolPK/Evidence/README.md) links
+each model's sources, assumptions, and limitations. The MIT notice remains in
+[LICENSE-Estrannaise.txt](../Packages/EstradiolPK/LICENSE-Estrannaise.txt).
+Numerical agreement with upstream models is not clinical validation.
 
 The generic gel approximation equally combines two label-anchored Bateman
 responses using EstroGel and Divigel exposure and apparent terminal rates.
 It has no brand selector. It is not clinically validated and does not estimate
 individual absorption or uncertainty. Full construction and limits are recorded
-in `Packages/EstradiolPK/Evidence/TransdermalGel.md`. Model information shows
-the label sources for gel and retains Estrannaise attribution for enanthate.
+in [the gel evidence note](../Packages/EstradiolPK/Evidence/TransdermalGel.md).
+Model information shows the label sources for gel and retains Estrannaise
+attribution for the ester models.
 
 Level alerts use local iOS notifications for selected E2 and signed rate-of-change
 turning points. The app forecasts up to 90 days while active, updates
@@ -139,7 +158,6 @@ Also verify deletions, reminder preferences, sign-out/account change, disabling
 during a request, and offline retries. Simulator unit tests use an injected
 transport and cannot verify Apple's provisioning or live CloudKit service.
 
-There is no regimen-version history or legacy-data migration.
 Wellbeing can schedule a repeating daily check-in reminder at a chosen local
 time. Turning it off cancels the reminder. Predictions are estimates, not
 blood-test measurements.
