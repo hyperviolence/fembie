@@ -32,7 +32,7 @@ struct ValerateIntegrationTests {
         var regimen = try Regimen(id: UUID(), ester: EstradiolType.estradiolValerate.displayName,
             doseMilligramsOfEster: 4, route: .intramuscular, intervalHours: 168,
             effectiveFrom: start, effectiveUntil: nil, timeZoneIdentifier: "UTC")
-        for route in EstradiolRoute.allCases where route != .intramuscular {
+        for route in EstradiolRoute.allCases where route != .intramuscular && route != .subcutaneous {
             regimen.route = route
             #expect(LevelsPredictionCalculator.model(for: regimen) == nil)
             await #expect(throws: LevelsPredictionError.self) {

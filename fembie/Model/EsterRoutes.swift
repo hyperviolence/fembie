@@ -6,7 +6,7 @@ struct EsterRoutes {
         case .estradiolEnanthate:
             return [.subcutaneous, .intramuscular]
         case .estradiolValerate:
-            return [.intramuscular]
+            return [.intramuscular, .subcutaneous]
         case .estradiolUndecyclate:
             return [.intramuscular, .subcutaneous]
         case .estradiolOral:

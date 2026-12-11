@@ -21,8 +21,10 @@ The MVP sums single-dose responses from saved history and projected schedules.
 It does not assume steady state, estimate endogenous baseline, calibrate to
 blood tests, or include uncertainty bands. Levels automatically selects this
 model only when the saved regimen specifies valerate and the intramuscular
-route. The supplied source has no EV subcutaneous parameter set; that route shows an
-unavailable-model state. The separate enanthate SC adjustment is not applied to EV.
+route. The supplied source has no EV subcutaneous parameter set. EV SC uses a separate
+[experimental IM-derived approximation](ValerateSubcutaneous.md), with distinct
+provenance and an assumed 10% lower depot release rate; it is not an upstream SC
+fit or clinically validated model. The IM parameters remain unchanged.
 
 Tests verify agreement with JavaScript single-dose and repeated-dose fixtures,
 check the derivative against finite differences, and exercise skipped and moved

@@ -6,6 +6,8 @@
   assumption with a 10% lower depot release rate; not an SC fit or clinically validated.
 - [Undecylate intramuscular](UndecylateIntramuscular.md): pinned Estrannaise port
   with historical-source and clinical-validation limitations.
+- [Valerate subcutaneous](ValerateSubcutaneous.md): experimental IM-derived
+  approximation of an approximation; assumed 10% lower depot release, not an SC fit.
 - [Valerate intramuscular](ValerateIntramuscular.md): Estrannaise port.
 - [Enanthate intramuscular](EnanthateIntramuscular.md): Estrannaise port.
 - [Enanthate subcutaneous](EnanthateSubcutaneous.md): adaptation and limitations.
