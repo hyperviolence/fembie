@@ -19,6 +19,14 @@ extension LevelsPredictionCalculating {
 
 /// Runs numerical work off the main actor; never changes saved regimens.
 actor LevelsPredictionCalculator: LevelsPredictionCalculating {
+    private nonisolated static func valerateModel(route: EstradiolRoute) -> (any PredictionModel)? {
+        switch route {
+        case .intramuscular: return ValerateIntramuscularModel()
+        case .subcutaneous: return ValerateSubcutaneousModel()
+        default: return nil
+        }
+    }
+
     nonisolated static func model(for regimen: Regimen) -> (any PredictionModel)? {
         model(ester: regimen.ester, route: regimen.route)
     }
@@ -27,8 +35,8 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
         if ester == EstradiolType.estradiolGel.displayName, route == .transdermal {
             return TransdermalGelModel()
         }
-        if ester == EstradiolType.estradiolValerate.displayName, route == .intramuscular {
-            return ValerateIntramuscularModel()
+        if ester == EstradiolType.estradiolValerate.displayName {
+            return valerateModel(route: route)
         }
         if ester == EstradiolType.estradiolUndecyclate.displayName {
             switch route {

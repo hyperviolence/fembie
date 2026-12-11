@@ -113,8 +113,9 @@ struct LevelsPredictionCalculatorTests {
         #expect(model.message == nil)
         input.route = .subcutaneous
         await model.refresh(input: LevelsPredictionInput(regimen: input), now: start)
-        #expect(model.current == nil)
-        #expect(model.message != nil)
+        #expect(model.current != nil)
+        #expect(model.modelIdentifier == ValerateSubcutaneousModel().modelIdentifier)
+        #expect(model.message == nil)
     }
 
     @Test func unsupportedRoutesCannotUseIntramuscularCalculation() async throws {
