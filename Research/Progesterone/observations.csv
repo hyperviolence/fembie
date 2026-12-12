@@ -1,0 +1,10 @@
+time_hours,approximate_concentration_ng_per_mL,rounding_step_ng_per_mL,visual_reading_uncertainty_ng_per_mL,marker_note
+0.5,0.7,0.1,0.2,Overlapping open circles and other series; center visually estimated
+1,1.8,0.1,0.2,Open-circle center partly overlapped by neighboring circles
+1.5,1.6,0.1,0.2,Open-circle center partly overlapped by neighboring circles
+2,1.3,0.1,0.2,Open-circle center partly overlapped by neighboring circles
+4,0.4,0.1,0.1,Open-circle center visible
+6,0.3,0.1,0.1,Open-circle center visible; overlaps adjacent circle edge
+8,0.3,0.1,0.1,Open-circle center visible; overlaps adjacent circle edge
+12,0.3,0.1,0.1,Open-circle center visible
+24,0.3,0.1,0.1,Open-circle center visible below RIA triangle

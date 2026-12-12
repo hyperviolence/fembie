@@ -176,6 +176,8 @@ the new check.
   this policy is also linked from the app.
 - [Model evidence](Packages/EstradiolPK/Evidence/README.md): the seven model
   notes covering equations, sources, assumptions, and validation limits.
+- [Oral progesterone research prototype](Research/Progesterone/README.md): offline,
+  unvalidated fit of digitized single-dose group means.
 - [Agent guide](AGENTS.md): repository conventions for Swift and SwiftUI work.
 
 ## License and community access
