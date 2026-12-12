@@ -3,8 +3,9 @@
 This standalone, offline research prototype fits nine approximate group-mean
 readings from Figure 1 of Levine and Watson (2000). Its scope is **one 100 mg
 oral Prometrium dose under fasting conditions, through 24 hours**, in six
-postmenopausal women. It is experimental and unvalidated. It is not connected
-to the app, its estradiol models, storage, calibration, or notifications.
+postmenopausal women. It is experimental and unvalidated. The offline fitter is separate from the app.
+The app reuses its primary fitted shape with additional unvalidated assumptions,
+documented under “Experimental app integration” below; estradiol remains separate.
 It cannot predict an individual's level or support a clinical recommendation.
 
 ## Run and inspect
@@ -105,7 +106,42 @@ statistical inference. A single no-lag difference of exponentials cannot describ
 the observed rapid rise well. This experiment documents a limited hypothesis,
 not an accepted progesterone model; observations are not adjusted to improve fit.
 
-There is no clinical confidence band, independent validation, individual variability
+The offline experiment supplies no clinical confidence band, independent validation, individual variability
 model, food-effect model, arbitrary dose scaling, repeated-dose/superposition model,
 rectal inference, or extrapolation. These limitations persist even if a numerical
 fit reproduces selected source values.
+
+## Experimental app integration
+
+The app offers an optional **oral micronized progesterone** regimen and standalone
+oral doses. It reuses the primary fitted shape above, with explicitly new,
+unvalidated assumptions: dose-proportional amplitude (`dose mg / 100`), linear
+superposition of administrations, and causal extrapolation of the same exponential
+shape from dosing time through its asymptotic tail. These assumptions are not
+established by the study or the offline fitter. The app does not silently truncate
+the tail at 24 h; values before 0.5 h and after 24 h are extrapolations. The baseline
+0.3 ng/mL is assumed and added **once across all progesterone regimens**, never per
+dose. Food effects, metabolism saturation, individual variability, and route
+substitution are not modeled. The app warning calls this an approximation of an
+approximation. No target range, clinical benefit, or dosing recommendation follows.
+
+The 15-minute chart grid includes now, actual dose times and model peak landmarks;
+very long detail histories use a bounded coarser regular grid while retaining these
+landmarks. Rendering thins regular samples while always preserving every administration's
+dose time, 0.5 h rise, analytic peak, 2 h and 4 h decay, and 8 h tail landmarks, so old narrow peaks remain visible.
+The combined P4 history is capped at 10,000 administrations to bound work. Skipped doses are omitted, moved doses use their actual time, and
+untouched past doses are assumed taken. Future doses are projected as scheduled.
+Fixed elapsed-hour intervals retain the existing scheduling semantics across DST.
+
+Progesterone is a distinct ng/mL series on the Levels graph, white in dark appearance
+and black in light appearance. It has a separately labeled right axis. The plotting
+coordinate transform does not change hormone units; selection and accessibility
+report original ng/mL. E2 keeps its pg/mL left axis. E2 calibration, derivative
+charts, and E2 turning-point alerts exclude progesterone completely.
+
+Legacy files without a substance discriminator remain estradiol. Mixed/P4 exports
+use format 2; new imports accept formats 1 and 2. iCloud snapshots containing P4
+raise a sticky compatibility fence to version 2, retained after P4 deletion and
+repository restart. Older apps reject version 2 instead of silently dropping the
+new substance metadata. Update fembie on all syncing devices before adding P4.
+No original study PDF or figure image is included.

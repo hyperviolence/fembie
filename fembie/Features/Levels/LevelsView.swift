@@ -13,12 +13,20 @@ struct LevelsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Estimated estradiol") {
-                    if let current = model.current {
-                        LabeledContent("Estimated now · pg/mL") {
+                Section("Estimated levels") {
+                    if model.current != nil || model.currentProgesterone != nil {
+                        if let current = model.current {
+                        LabeledContent("Estradiol now · pg/mL") {
                             Text(current.estradiolPicogramsPerMilliliter,
                                  format: .number.precision(.fractionLength(0)))
                         }
+                        }
+                        if let current = model.currentProgesterone {
+                            LabeledContent("Progesterone now · ng/mL") {
+                                Text(current.nanogramsPerMilliliter, format: .number.precision(.fractionLength(2)))
+                            }
+                        }
+                        let chartNow = model.current?.timestamp ?? model.currentProgesterone?.timestamp ?? Date()
                         NavigationLink {
                             LevelsChartDetailView(
                                 input: LevelsPredictionInput(
@@ -27,28 +35,36 @@ struct LevelsView: View {
                                     calibrationResult: labResultsModel.useLatestE2ResultForCalibration
                                         ? labResultsModel.latestE2Result : nil
                                 ),
-                                now: current.timestamp,
+                                now: chartNow,
                                 showsRateOfChange: false,
                                 showWellbeing: showWellbeing
                             )
                         } label: {
-                            LevelsChart(points: model.points, now: current.timestamp, showWellbeing: showWellbeing, wellbeing: checkInModel.checkIns)
+                            LevelsChart(points: model.points, now: chartNow,
+                                        progesterone: model.renderedProgesteronePoints,
+                                        showWellbeing: showWellbeing, wellbeing: checkInModel.checkIns)
                         }
                         .buttonStyle(.plain)
                         .accessibilityHint("Opens a scrollable chart")
                         Text("Dashed line: projection assuming future doses are taken as scheduled. This is a rough estimation: DO NOT take as medical advice.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        if labResultsModel.useLatestE2ResultForCalibration {
+                        if !model.progesteronePoints.isEmpty { ProgesteroneModelNotice() }
+                        if let message = model.progesteroneMessage {
+                            Text("Progesterone estimate unavailable: \(message)").foregroundStyle(.secondary)
+                        }
+                        if model.current != nil, labResultsModel.useLatestE2ResultForCalibration {
                             Text(model.calibrationMessage ?? "Updating calibration…")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
                         Picker("Mode", selection: $showWellbeing) {
-                            Text("E2").tag(false)
-                            Text("E2 + Wellbeing").tag(true)
+                            Text("Levels").tag(false)
+                            Text("Levels + Wellbeing").tag(true)
                         }
                         .pickerStyle(.segmented)
+                    } else if let message = model.progesteroneMessage {
+                        Text(message).foregroundStyle(.secondary)
                     } else if model.isLoading {
                         ProgressView("Calculating estimates")
                     } else {

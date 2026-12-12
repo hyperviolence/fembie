@@ -78,7 +78,7 @@ struct FembieApp: App {
                     if !regimenModel.hasLoaded { await regimenModel.load() }
                     guard !Task.isCancelled else { return }
                     while !Task.isCancelled {
-                        await regimenNotifications.refresh(regimen: regimenModel.savedRegimen)
+                        await regimenNotifications.refresh(regimens: regimenModel.regimens)
                         guard regimenNotifications.preferences.enabled else { return }
                         do { try await Task.sleep(for: .seconds(60)) }
                         catch { return }

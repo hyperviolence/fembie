@@ -1,7 +1,7 @@
 # fembie
 
 An open-source iPhone and iPad health app for the transfemme community.
-fembie helps you track your estradiol regimen, estimated levels, wellbeing,
+fembie helps you track estradiol and oral progesterone regimens, estimated levels, wellbeing,
 and lab results. The official app's core health features are free to use.
 
 ## Download
@@ -12,8 +12,12 @@ available. Availability depends on release status and your region.
 
 ## Features
 
-- Save multiple regimens and individual doses, and track scheduled, confirmed,
-  skipped, or moved injections.
+- Choose estradiol or oral micronized progesterone when adding regimens and
+  individual doses; track scheduled, confirmed, skipped, or moved doses.
+- Overlay experimental progesterone estimates in ng/mL on the Levels graph with a
+  separate right axis (white in dark appearance, black in light appearance).
+  This is an approximation of an approximation, including unvalidated dose scaling,
+  repeat-dose accumulation, and extrapolation; it is not medical advice.
 - Plot estimated estradiol levels and their rate of change, with supported
   estradiol enanthate, undecylate, and valerate intramuscular and subcutaneous
   models, plus a generic transdermal gel approximation
@@ -21,7 +25,7 @@ available. Availability depends on release status and your region.
 - Record mood, libido, and energy check-ins and overlay each check-in at its recorded time on the
   level charts.
 - Save lab results and optionally calibrate estimates using an E2 result.
-- Receive injection reminders 30 minutes, 1 hour, 3 hours, or 1 day in advance.
+- Receive dose reminders 30 minutes, 1 hour, 3 hours, or 1 day in advance.
 - Set an optional daily check-in reminder in Wellbeing.
 - Receive optional notifications for estimated E2 peaks, lows, and rate-of-change
   turning points, forecast up to 90 days ahead. The nearest alerts are queued;

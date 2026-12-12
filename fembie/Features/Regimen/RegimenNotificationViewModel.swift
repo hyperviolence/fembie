@@ -30,6 +30,10 @@ final class RegimenNotificationViewModel {
     }
 
     func refresh(regimen: Regimen?, now: Date = Date()) async {
+        await refresh(regimens: regimen.map { [$0] } ?? [], now: now)
+    }
+
+    func refresh(regimens: [Regimen], now: Date = Date()) async {
         revision += 1
         let requestRevision = revision
         let selected = preferences
@@ -52,16 +56,18 @@ final class RegimenNotificationViewModel {
                 scheduledCount = 0
                 return
             }
-            let events = try regimen.map {
+            var identifiers: Set<String> = []
+            let events = try regimens.flatMap {
                 try RegimenReminderCalculator().events(regimen: $0, leadTime: selected.leadTime, now: now)
-            } ?? []
+            }.sorted {
+                if $0.timestamp == $1.timestamp { return $0.id < $1.id }
+                return $0.timestamp < $1.timestamp
+            }.filter { identifiers.insert($0.id).inserted }
             guard isCurrent() else { return }
             let count = try await scheduler.replace(events: events)
             guard isCurrent() else { return }
             scheduledCount = count
-            if regimen == nil { message = "Save a regimen to schedule dose reminders." }
-            else if events.isEmpty { message = "No upcoming reminders in the next 90 days. The selected advance time may already have passed." }
-            else if count < events.count { message = "The nearest \(count) reminders are scheduled. Open fembie regularly to schedule later doses." }
+            updateMessage(hasRegimens: !regimens.isEmpty, eventCount: events.count, scheduled: count)
         } catch {
             guard isCurrent() else { return }
             _ = try? await scheduler.replace(events: [])
@@ -70,4 +76,14 @@ final class RegimenNotificationViewModel {
             message = "Could not schedule dose reminders: \(error.localizedDescription)"
         }
     }
+    private func updateMessage(hasRegimens: Bool, eventCount: Int, scheduled: Int) {
+        if !hasRegimens {
+            message = "Save a regimen to schedule dose reminders."
+        } else if eventCount == 0 {
+            message = "No upcoming reminders in the next 90 days. The selected advance time may already have passed."
+        } else if scheduled < eventCount {
+            message = "The nearest \(scheduled) reminders are scheduled. Open fembie regularly to schedule later doses."
+        }
+    }
+
 }

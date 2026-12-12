@@ -13,7 +13,7 @@ nonisolated struct DataExport: Codable, Sendable {
 
     init(formatVersion: Int = Self.currentFormatVersion, appVersion: String? = nil,
          regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) {
-        self.formatVersion = formatVersion
+        self.formatVersion = regimens.contains { $0.treatment == .progesterone } ? max(2, formatVersion) : formatVersion
         self.appVersion = appVersion
         self.regimens = regimens
         self.injectionEvents = injectionEvents
@@ -44,7 +44,12 @@ nonisolated struct DataExport: Codable, Sendable {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(formatVersion, forKey: .formatVersion)
         try container.encodeIfPresent(appVersion, forKey: .appVersion)
-        try container.encode(regimens, forKey: .regimens)
+        let compatibleRegimens = regimens.map { regimen in
+            var value = regimen
+            if value.treatment == .estradiol { value.substance = nil }
+            return value
+        }
+        try container.encode(compatibleRegimens, forKey: .regimens)
         try container.encode(injectionEvents, forKey: .injectionEvents)
         try container.encode(checkIns, forKey: .checkIns)
     }
