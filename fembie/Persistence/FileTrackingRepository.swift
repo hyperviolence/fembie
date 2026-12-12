@@ -11,6 +11,7 @@ actor FileTrackingRepository: TrackingRepository {
     private let decoder: JSONDecoder
 
     private enum Store: String {
+        case syncVersion = "syncVersion.json"
         case regimens = "regimens.json"
         case injectionEvents = "injectionEvents.json"
         case checkIns = "checkIns.json"
@@ -97,6 +98,7 @@ actor FileTrackingRepository: TrackingRepository {
 
     func save(_ regimen: Regimen) throws {
         try regimen.validate()
+        if regimen.treatment == .progesterone { try raiseSyncVersion(to: 2) }
         // A valid save can also recover a store whose previous JSON is corrupt.
         var values = (try? regimens()) ?? []
         upsert(&values, item: regimen)
@@ -151,6 +153,7 @@ actor FileTrackingRepository: TrackingRepository {
     }
 
     func replaceTrackingData(regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) throws {
+        if regimens.contains(where: { $0.treatment == .progesterone }) { try raiseSyncVersion(to: 2) }
         let previousRegimens = try self.regimens()
         let previousEvents = try self.injectionEvents()
         let previousCheckIns = try self.checkIns()
@@ -170,7 +173,7 @@ actor FileTrackingRepository: TrackingRepository {
     }
 
     func syncSnapshot() throws -> SyncSnapshot {
-        var snapshot = SyncSnapshot()
+        var snapshot = SyncSnapshot(version: try syncVersion())
         for value in try regimens() { try snapshot.insert(value, key: "regimen/\(value.id)") }
         for value in try injectionEvents() { try snapshot.insert(value, key: "event/\(value.id)") }
         for value in try checkIns() { try snapshot.insert(value, key: "checkIn/\(value.id)") }
@@ -181,6 +184,7 @@ actor FileTrackingRepository: TrackingRepository {
     /// Rebase edits made during network requests before replacing local data.
     func applySyncSnapshot(_ remote: SyncSnapshot, captured: SyncSnapshot) throws -> Bool {
         try remote.validate()
+        try raiseSyncVersion(to: remote.version)
         let current = try syncSnapshot()
         let merged = try SyncSnapshot.merge(local: remote, remote: current, baseline: captured)
         let regimens = try merged.values(Regimen.self, prefix: "regimen/")
@@ -201,6 +205,22 @@ actor FileTrackingRepository: TrackingRepository {
         }
         labResultsCache = labs
         return current.records != merged.records.filter { !$0.key.hasPrefix("preference/") }
+    }
+
+    private func syncVersion() throws -> Int {
+        do {
+            let data = try Data(contentsOf: baseURL.appending(path: Store.syncVersion.rawValue))
+            let version = try decoder.decode(Int.self, from: data)
+            guard (1...2).contains(version) else { throw SyncError.unsupportedVersion }
+            return version
+        } catch CocoaError.fileReadNoSuchFile {
+            return 1
+        }
+    }
+
+    private func raiseSyncVersion(to version: Int) throws {
+        let current = try syncVersion()
+        if version > current { try persist(version, to: .syncVersion) }
     }
 
     private func load<Element: Decodable>(from store: Store) throws -> [Element] {

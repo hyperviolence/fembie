@@ -6,6 +6,9 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
     var records: [String: Data] = [:]
 
     mutating func insert<T: Encodable>(_ value: T, key: String) throws {
+        if let regimen = value as? Regimen, regimen.treatment == .progesterone {
+            version = max(version, 2)
+        }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         records[key] = try encoder.encode(value)
@@ -18,7 +21,7 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
     }
 
     func validate() throws {
-        guard version == 1 else { throw SyncError.unsupportedVersion }
+        guard (1...2).contains(version) else { throw SyncError.unsupportedVersion }
         let decoder = JSONDecoder()
         for (key, data) in records {
             switch key.split(separator: "/").first {
@@ -26,6 +29,7 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
                 let value = try decoder.decode(Regimen.self, from: data)
                 guard key == "regimen/\(value.id)" else { throw SyncError.invalidData }
                 try value.validate()
+                try validateSubstanceVersion(value)
             case "event":
                 let value = try decoder.decode(InjectionEvent.self, from: data)
                 guard key == "event/\(value.id)" else { throw SyncError.invalidData }
@@ -58,13 +62,19 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
         }
     }
 
+    private func validateSubstanceVersion(_ regimen: Regimen) throws {
+        guard version >= 2 || regimen.treatment == .estradiol else { throw SyncError.unsupportedVersion }
+    }
+
     /// Independent edits are combined. If both devices changed the same record,
     /// the already-uploaded version wins, including deletions.
     static func merge(local: Self, remote: Self, baseline: Self) throws -> Self {
-        guard local.version == 1, remote.version == 1, baseline.version == 1 else {
+        guard [local.version, remote.version, baseline.version].allSatisfy({ (1...2).contains($0) }) else {
             throw SyncError.unsupportedVersion
         }
         var result = remote
+        // Sticky compatibility fence: old clients must not decode then silently erase P4 metadata.
+        result.version = max(local.version, remote.version, baseline.version)
         for key in Set(local.records.keys).union(baseline.records.keys) {
             if local.records[key] != baseline.records[key],
                remote.records[key] == baseline.records[key] {

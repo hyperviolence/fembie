@@ -34,7 +34,10 @@ struct RegimenListSection: View {
         } header: {
             Text("Regimens")
         } footer: {
-            Text("Overlapping regimens are combined when estimated estradiol levels are calculated.")
+            Text("""
+                 Overlapping regimens are combined separately for each hormone. \
+                 Estradiol and progesterone use different units and axes.
+                 """)
         }
         .confirmationDialog(
             "Delete regimen?",

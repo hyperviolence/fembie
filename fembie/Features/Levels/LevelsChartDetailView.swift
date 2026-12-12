@@ -27,10 +27,12 @@ struct LevelsChartDetailView: View {
 
     var body: some View {
         VStack(alignment: .leading) {
-            if !model.points.isEmpty {
+            if !model.points.isEmpty || (!showsRateOfChange && !model.progesteronePoints.isEmpty) {
                 LevelsChart(
                     points: model.renderedPoints,
                     now: now,
+                    progesterone: model.renderedProgesteronePoints,
+                    selectedProgesterone: model.selectedProgesterone,
                     showsRateOfChange: showsRateOfChange,
                     showWellbeing: mapsWellbeing,
                     wellbeing: checkInModel.checkIns,
@@ -49,6 +51,10 @@ struct LevelsChartDetailView: View {
                     )
                 }
 
+                if !showsRateOfChange, !model.progesteronePoints.isEmpty { ProgesteroneModelNotice() }
+                if let message = model.progesteroneMessage {
+                    Text("Progesterone estimate unavailable: \(message)").foregroundStyle(.secondary)
+                }
                 if let calibrationMessage = model.calibrationMessage {
                     Text(calibrationMessage)
                         .font(.caption)
@@ -58,7 +64,7 @@ struct LevelsChartDetailView: View {
                 Text("Swipe horizontally to explore from the start of the regimen through the next 90 days.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-            } else if let message = model.message {
+            } else if let message = model.progesteroneMessage ?? model.message {
                 ContentUnavailableView(
                     "No estimate available",
                     systemImage: "chart.xyaxis.line",
@@ -70,7 +76,7 @@ struct LevelsChartDetailView: View {
             }
         }
         .padding()
-        .navigationTitle(showsRateOfChange ? "Rate of change" : "Estimated estradiol")
+        .navigationTitle(showsRateOfChange ? "Rate of change" : "Estimated levels")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: input) {
             await model.refresh(input: input, now: now, horizon: .detail)

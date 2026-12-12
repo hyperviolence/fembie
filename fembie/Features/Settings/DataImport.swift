@@ -32,7 +32,7 @@ nonisolated struct DataImportValidator: Sendable {
     ]
     private static let regimenKeys: Set<String> = [
         "id", "ester", "doseMilligramsOfEster", "route", "intervalHours", "effectiveFrom",
-        "effectiveUntil", "timeZoneIdentifier", "injectionEvents", "color", "individualDoseOnly"
+        "effectiveUntil", "timeZoneIdentifier", "injectionEvents", "color", "individualDoseOnly", "substance"
     ]
     private static let eventKeys: Set<String> = [
         "id", "regimenID", "scheduledAt", "doseMilligramsOfEster", "adjustment", "isIndividual"
@@ -61,7 +61,7 @@ nonisolated struct DataImportValidator: Sendable {
         } catch {
             throw DataImportError.invalidJSON
         }
-        guard export.formatVersion == 1 else {
+        guard (1...2).contains(export.formatVersion) else {
             throw DataImportError.unsupportedFormatVersion(export.formatVersion)
         }
         guard export.regimens.count <= Self.maximumRecordsPerCollection,
@@ -70,6 +70,9 @@ nonisolated struct DataImportValidator: Sendable {
             throw DataImportError.tooManyRecords
         }
 
+        guard export.formatVersion >= 2 || !export.regimens.contains(where: { $0.treatment == .progesterone }) else {
+            throw DataImportError.invalidValue
+        }
         try validateObjectArrays(root)
         try validateDomain(export)
         return export

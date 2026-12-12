@@ -3,6 +3,7 @@ import SwiftUI
 struct AddIndividualDoseView: View {
     @Environment(RegimenViewModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @State private var substance: RegimenSubstance = .estradiol
     @State private var ester: EstradiolType = .estradiolEnanthate
     @State private var route: EstradiolRoute = .intramuscular
     @State private var color: RegimenColor?
@@ -22,6 +23,12 @@ struct AddIndividualDoseView: View {
         NavigationStack {
             Form {
                 Section {
+                    Picker("Regimen type", selection: $substance) {
+                        ForEach(RegimenSubstance.allCases) { option in
+                            Text(option.displayName).tag(option)
+                        }
+                    }
+                    if substance == .estradiol {
                     Picker("Formulation", selection: $ester) {
                         ForEach(formulations) { type in
                             Text(type.displayName).tag(type)
@@ -38,6 +45,11 @@ struct AddIndividualDoseView: View {
                     }
                     if ValerateSubcutaneousNotice.applies(ester: ester, route: route) {
                         ValerateSubcutaneousNotice()
+                    }
+                    } else {
+                        LabeledContent("Formulation", value: RegimenSubstance.progesteroneFormulation)
+                        LabeledContent("Route", value: "Oral")
+                        ProgesteroneModelNotice()
                     }
                     DatePicker("Dose date", selection: $date)
                     TextField("Dose (mg)", text: $dose)
@@ -57,7 +69,7 @@ struct AddIndividualDoseView: View {
                 } footer: {
                     Text("Records one dose without creating a recurring regimen. Past doses are recorded as taken; future doses are scheduled.")
                 }
-                if ester == .estradiolGel {
+                if substance == .estradiol, ester == .estradiolGel {
                     Text("Enter milligrams of estradiol, not the weight of the gel.")
                         .font(.caption)
                 }
@@ -76,8 +88,10 @@ struct AddIndividualDoseView: View {
                     Button("Add") {
                         Task {
                             do {
-                                try await model.addStandaloneDose(ester: ester, route: route, date: date,
-                                                                  doseText: dose, color: color)
+                                try await model.addStandaloneDose(ester: ester,
+                                                                  route: substance == .progesterone ? .oral : route,
+                                                                  date: date,
+                                                                  doseText: dose, color: color, substance: substance)
                                 dismiss()
                             } catch {
                                 errorMessage = error.localizedDescription

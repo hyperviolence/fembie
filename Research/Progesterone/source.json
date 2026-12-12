@@ -1,0 +1,114 @@
+{
+  "status": "Research digitization for prototype; not raw participant data and not a validated clinical model",
+  "citation": "Levine H, Watson N. Fertility and Sterility. 2000;73(3):516-521. DOI:10.1016/S0015-0282(99)00553-1",
+  "source_url": "https://www.hormonebalance.org/images/documents/Levine%20Crinone%20vs%20prometrium%20Fert%20Ster%202000.pdf",
+  "source_location": "Figure 1, printed page 519, PDF page 4; Table 1, printed page 518; Methods, printed pages 517-518",
+  "series": "Progesterone capsule (LC-MS): open circles joined by dashed line",
+  "route": "oral",
+  "formulation": "Prometrium progesterone capsule",
+  "single_dose_mg": 100,
+  "participants_in_oral_arm": 6,
+  "population": "Healthy postmenopausal women, ages 50-58; estrogen therapy stable for at least 3 months",
+  "food_conditions": "Fasted at least 10 hours predose through 3 hours postdose; 200 mL water with capsule",
+  "assay": "Progesterone-specific LC-MS; reported minimum detectable concentration 0.1 ng/mL",
+  "screening_concentration_limit_ng_per_mL": 2,
+  "reported_original_sample_times_hours": [
+    0,
+    0.5,
+    1,
+    1.5,
+    2,
+    4,
+    6,
+    8,
+    12,
+    24,
+    36,
+    48,
+    72,
+    96
+  ],
+  "exclusions": {
+    "0": "Baseline circle is unreadable because markers overlap; do not invent baseline observation",
+    "48": "LC-MS circle substantially obscured by other-series markers; excluded rather than assign ambiguous value",
+    "36": "Outside the 0\u201324 hour prototype scope",
+    "72": "Outside the 0\u201324 hour prototype scope",
+    "96": "Outside the 0\u201324 hour prototype scope"
+  },
+  "digitization": {
+    "method": "Manual visual reading of rendered source figure; no invented intermediate timepoints",
+    "rendering": "pdftoppm -f 4 -singlefile -scale-to 10000; early crop x=1650 y=1500 W=700 H=2450; tail crop x=1650 y=3500 W=3800 H=350",
+    "coordinate_system": "PNG pixels, top-left origin; scale-to 10000 full-page rendering",
+    "early_crop_calibration": "Approximate y(16 ng/mL)=87; y(0)=2195; about 132 pixels per ng/mL. Axis has slight scan skew; uncertainty includes it.",
+    "early_crop_approximate_circle_centers": [
+      {
+        "hours": 0.5,
+        "x": 100,
+        "y": 2106
+      },
+      {
+        "hours": 1,
+        "x": 119,
+        "y": 1957
+      },
+      {
+        "hours": 1.5,
+        "x": 138,
+        "y": 1983
+      },
+      {
+        "hours": 2,
+        "x": 156,
+        "y": 2019
+      },
+      {
+        "hours": 4,
+        "x": 237,
+        "y": 2149
+      },
+      {
+        "hours": 6,
+        "x": 312,
+        "y": 2164
+      },
+      {
+        "hours": 8,
+        "x": 386,
+        "y": 2165
+      },
+      {
+        "hours": 12,
+        "x": 535,
+        "y": 2165
+      }
+    ],
+    "precision": "Round to 0.1 ng/mL; per-point visual uncertainty is a conservative reading range, NOT biological SD, SEM, confidence interval, or assay precision"
+  },
+  "baseline_for_fit": {
+    "value_ng_per_mL": 0.3,
+    "status": "Explicit fixed modelling assumption, not measured baseline or a conservative bound",
+    "reason": "Selected rounded modelling scenario. Predose marker is obscured; late observations do not establish endogenous baseline. Neither 0.3 nor sensitivity scenario 0.2 is a measured baseline.",
+    "required_sensitivity_check": "Repeat fitting with fixed baseline 0.2 ng/mL and report parameter/prediction sensitivity; do not claim these late points prove constant endogenous baseline",
+    "correction_status": "The article text reviewed does not explicitly establish whether Table 1 AUC is baseline corrected; do not impose its AUC as a hard fit target"
+  },
+  "summary_metrics_for_reference_only": {
+    "mean_individual_Cmax_ng_per_mL": 2.2,
+    "SD_Cmax": 3.06,
+    "mean_individual_Tmax_hours": 1.0,
+    "SD_Tmax": 0.41,
+    "mean_AUC_0_24_ng_hour_per_mL": 3.46,
+    "SD_AUC": 5.15,
+    "note": "Table 1 values are individual-summary means; they need not equal peak/time of the mean curve. Narrative separately gives LC-MS peak 2.43 +/- 5.01, an unresolved internal discrepancy; do not conflate."
+  },
+  "license_provenance": "Article states Copyright 2000 American Society for Reproductive Medicine; no open license or separate data license verified. These are attributed original numerical readings from a published graph, not reproduction of its figure or prose. No permission conclusion is implied.",
+  "restrictions": [
+    "No rectal inference",
+    "No arbitrary dose scaling established",
+    "No repeated-dose validation or superposition established",
+    "No individual prediction or clinical recommendation",
+    "Do not commit source PDF or rendered figure",
+    "Label every CSV value as approximate digitized mean-curve data"
+  ],
+  "source_pdf_sha256": "ae7fc781ddf004543ffbad97703a36c14164a1a6e2e47544d40806189dbab01d",
+  "prototype_scope": "Nine approximate group-mean observations, 0.5\u201324 h, from a single 100 mg fasting oral dose only"
+}

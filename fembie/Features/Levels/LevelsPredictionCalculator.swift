@@ -19,6 +19,13 @@ extension LevelsPredictionCalculating {
 
 /// Runs numerical work off the main actor; never changes saved regimens.
 actor LevelsPredictionCalculator: LevelsPredictionCalculating {
+    nonisolated private static func emptyPoints(at timestamps: [Date]) -> [PredictionPoint] {
+        timestamps.map {
+            PredictionPoint(timestamp: $0, estradiolPicogramsPerMilliliter: 0,
+                            rateOfChangePicogramsPerMilliliterPerHour: 0)
+        }
+    }
+
     private nonisolated static func valerateModel(route: EstradiolRoute) -> (any PredictionModel)? {
         switch route {
         case .intramuscular: return ValerateIntramuscularModel()
@@ -28,7 +35,8 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
     }
 
     nonisolated static func model(for regimen: Regimen) -> (any PredictionModel)? {
-        model(ester: regimen.ester, route: regimen.route)
+        guard regimen.treatment == .estradiol else { return nil }
+        return model(ester: regimen.ester, route: regimen.route)
     }
 
     nonisolated static func model(ester: String, route: EstradiolRoute) -> (any PredictionModel)? {
@@ -60,6 +68,7 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
 
     func predict(regimens: [Regimen], now: Date, calibrationResult: LabResult? = nil,
                  alignSamplesToHour: Bool = false, horizon: LevelsPredictionHorizon = .chart) throws -> [PredictionPoint] {
+        let regimens = regimens.filter { $0.treatment == .estradiol }
         guard !regimens.isEmpty, regimens.allSatisfy({ Self.model(for: $0) != nil }) else {
             throw LevelsPredictionError.unsupportedRegimen
         }
@@ -67,11 +76,7 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
         let anchor = alignSamplesToHour
             ? Date(timeIntervalSince1970: floor(now.timeIntervalSince1970 / 3_600) * 3_600) : now
         let requestedEnd = anchor.addingTimeInterval(Double(horizon.futureDays) * 86_400)
-        let individualDates = regimens.flatMap(\.injectionEvents).filter { $0.isIndividual && $0.adjustment != .skipped }
-            .map { event in
-                if case .moved(let actualAt) = event.adjustment { return actualAt }
-                return event.scheduledAt
-            }
+        let individualDates = Self.individualDates(in: regimens)
         let requestedStart = horizon == .detail
             ? (regimens.map(\.effectiveFrom) + individualDates).min() ?? anchor
             : anchor.addingTimeInterval(-14 * 86_400)
@@ -109,10 +114,24 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
             timestamps.append(calibrationResult.recordedAt)
             timestamps.sort()
         }
-        var combined = timestamps.map {
-            PredictionPoint(timestamp: $0, estradiolPicogramsPerMilliliter: 0,
-                            rateOfChangePicogramsPerMilliliterPerHour: 0)
+        let combined = try combinedPredictions(regimens: regimens, timestamps: timestamps, end: end)
+        guard let calibrationResult else {
+            return combined.filter { $0.timestamp >= requestedStart }
         }
+        return try calibrated(combined, using: calibrationResult, regimens: regimens,
+                              now: now, requestedStart: requestedStart)
+    }
+
+    nonisolated private static func individualDates(in regimens: [Regimen]) -> [Date] {
+        regimens.flatMap(\.injectionEvents).filter { $0.isIndividual && $0.adjustment != .skipped }
+            .map { event in
+                if case .moved(let actualAt) = event.adjustment { return actualAt }
+                return event.scheduledAt
+            }
+    }
+
+    private func combinedPredictions(regimens: [Regimen], timestamps: [Date], end: Date) throws -> [PredictionPoint] {
+        var combined = Self.emptyPoints(at: timestamps)
         let grouped = Dictionary(grouping: regimens) { regimen in
             Self.model(for: regimen)?.modelIdentifier ?? "unsupported"
         }.sorted { $0.key < $1.key }
@@ -161,9 +180,11 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
                         - (baseline?.rateOfChangePicogramsPerMilliliterPerHour ?? 0))
             }
         }
-        guard let calibrationResult else {
-            return combined.filter { $0.timestamp >= requestedStart }
-        }
+        return combined
+    }
+
+    private func calibrated(_ combined: [PredictionPoint], using calibrationResult: LabResult,
+                            regimens: [Regimen], now: Date, requestedStart: Date) throws -> [PredictionPoint] {
         try calibrationResult.validate()
         guard calibrationResult.test == .e2,
               calibrationResult.unit.lowercased() == "pg/ml" else {
