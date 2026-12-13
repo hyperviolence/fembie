@@ -118,10 +118,10 @@ struct DataImportTests {
 
     @Test func rejectsFutureFormatVersions() {
         let data = """
-        {"formatVersion":2,"regimens":[],"injectionEvents":[],"checkIns":[]}
+        {"formatVersion":3,"regimens":[],"injectionEvents":[],"checkIns":[]}
         """.data(using: .utf8) ?? Data()
 
-        #expect(throws: DataImportError.unsupportedFormatVersion(2)) {
+        #expect(throws: DataImportError.unsupportedFormatVersion(3)) {
             try DataImportValidator().decodeAndValidate(data)
         }
     }

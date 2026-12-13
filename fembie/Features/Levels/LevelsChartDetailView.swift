@@ -1,85 +1,66 @@
 import SwiftUI
-import EstradiolPK
 
 struct LevelsChartDetailView: View {
     @Environment(CheckInViewModel.self) private var checkInModel
-
     let input: LevelsPredictionInput
     let now: Date
-    let showsRateOfChange: Bool
-
+    let kind: LevelsChartKind
     @State private var model = LevelsViewModel()
     @State private var selectedDate: Date?
     @State private var wellbeingFilter = WellbeingChartFilter()
     @State private var mapsWellbeing: Bool
 
-    init(
-        input: LevelsPredictionInput,
-        now: Date,
-        showsRateOfChange: Bool,
-        showWellbeing: Bool
-    ) {
+    init(input: LevelsPredictionInput, now: Date, kind: LevelsChartKind, showWellbeing: Bool) {
         self.input = input
         self.now = now
-        self.showsRateOfChange = showsRateOfChange
+        self.kind = kind
         _mapsWellbeing = State(initialValue: showWellbeing)
     }
 
     var body: some View {
-        VStack(alignment: .leading) {
-            if !model.points.isEmpty {
-                LevelsChart(
-                    points: model.renderedPoints,
-                    now: now,
-                    showsRateOfChange: showsRateOfChange,
-                    showWellbeing: mapsWellbeing,
-                    wellbeing: checkInModel.checkIns,
-                    wellbeingFilter: wellbeingFilter,
-                    isScrollable: true,
-                    selectedPoint: model.selectedPoint,
-                    selectedDate: $selectedDate
-                )
-                .frame(maxHeight: .infinity)
-
-                LevelsWellbeingMappingControl(isEnabled: $mapsWellbeing)
-                if mapsWellbeing {
-                    WellbeingMarkerFilterMenu(
-                        filter: $wellbeingFilter,
-                        customSeries: CustomWellbeingChartSeries.make(from: checkInModel.checkIns)
-                    )
-                }
-
-                if let calibrationMessage = model.calibrationMessage {
-                    Text(calibrationMessage)
+        ScrollView {
+            VStack(alignment: .leading) {
+                if kind == .progesterone ? !model.progesteronePoints.isEmpty : !model.points.isEmpty {
+                    if kind == .progesterone {
+                        ProgesteroneLevelsChart(points: model.renderedProgesteronePoints, now: now,
+                            showWellbeing: mapsWellbeing, wellbeing: checkInModel.checkIns,
+                            wellbeingFilter: wellbeingFilter, isScrollable: true,
+                            selectedPoint: model.selectedProgesterone, selectedDate: $selectedDate)
+                    } else {
+                        LevelsChart(points: model.renderedPoints, now: now,
+                            showsRateOfChange: kind == .estradiolRateOfChange,
+                            showWellbeing: mapsWellbeing, wellbeing: checkInModel.checkIns,
+                            wellbeingFilter: wellbeingFilter, isScrollable: true,
+                            selectedPoint: model.selectedPoint, selectedDate: $selectedDate)
+                    }
+                    LevelsWellbeingMappingControl(isEnabled: $mapsWellbeing)
+                    if mapsWellbeing {
+                        WellbeingMarkerFilterMenu(filter: $wellbeingFilter,
+                            customSeries: CustomWellbeingChartSeries.make(from: checkInModel.checkIns))
+                    }
+                    if kind == .progesterone {
+                        ProgesteroneModelNotice()
+                    } else if let calibrationMessage = model.calibrationMessage {
+                        Text(calibrationMessage).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Text("Swipe horizontally to explore from the start of the regimen through the next 90 days.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
+                } else if model.isLoading {
+                    ProgressView("Calculating extended estimate")
+                } else {
+                    ContentUnavailableView("No estimate available", systemImage: "chart.xyaxis.line",
+                        description: Text(kind == .progesterone
+                            ? model.progesteroneMessage ?? "No progesterone estimate is available."
+                            : model.message ?? "No estradiol estimate is available."))
                 }
-
-                Text("Swipe horizontally to explore from the start of the regimen through the next 90 days.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            } else if let message = model.message {
-                ContentUnavailableView(
-                    "No estimate available",
-                    systemImage: "chart.xyaxis.line",
-                    description: Text(message)
-                )
-            } else {
-                ProgressView("Calculating extended estimate")
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
+            .padding()
         }
-        .padding()
-        .navigationTitle(showsRateOfChange ? "Rate of change" : "Estimated estradiol")
+        .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: input) {
-            await model.refresh(input: input, now: now, horizon: .detail)
-        }
-        .task {
-            await checkInModel.loadCheckIns()
-        }
-        .onChange(of: selectedDate) { _, newValue in
-            model.selectPoint(nearestTo: newValue)
-        }
+        .task(id: input) { await model.refresh(input: kind.input(from: input), now: now, horizon: .detail) }
+        .task { await checkInModel.loadCheckIns() }
+        .onChange(of: selectedDate) { _, value in model.selectPoint(nearestTo: value) }
     }
 }

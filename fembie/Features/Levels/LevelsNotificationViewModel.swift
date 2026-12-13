@@ -38,18 +38,15 @@ final class LevelsNotificationViewModel {
         revision += 1
         let requestRevision = revision
         let selected = preferences
-        func isCurrent() -> Bool {
-            revision == requestRevision && preferences == selected && !Task.isCancelled
-        }
         do {
             guard selected.enabled else {
                 _ = try await scheduler.replace(events: [])
-                if isCurrent() { scheduledCount = 0 }
+                if isCurrent(requestRevision, selected) { scheduledCount = 0 }
                 return
             }
             message = nil
             let allowed = try await scheduler.authorize()
-            guard isCurrent() else { return }
+            guard isCurrent(requestRevision, selected) else { return }
             guard allowed else {
                 preferences.enabled = false
                 message = "Notifications are disabled in iOS. Allow notifications for fembie in Settings, then turn this on again."
@@ -57,43 +54,55 @@ final class LevelsNotificationViewModel {
                 scheduledCount = 0
                 return
             }
-            guard !input.regimens.isEmpty,
-                  input.regimens.allSatisfy({ LevelsPredictionCalculator.model(for: $0) != nil }) else {
-                _ = try await scheduler.replace(events: [])
-                guard isCurrent() else { return }
-                scheduledCount = 0
-                message = "Save a supported regimen to schedule estimated level alerts."
-                return
-            }
-            guard !selected.kinds.isEmpty else {
-                _ = try await scheduler.replace(events: [])
-                guard isCurrent() else { return }
-                scheduledCount = 0
-                return
-            }
-            let points: [EstradiolPK.PredictionPoint]
-            do {
-                points = try await calculator.predict(regimens: input.regimens, now: now,
-                    calibrationResult: input.calibrationResult, alignSamplesToHour: true, horizon: .notifications)
-            } catch LevelsPredictionError.invalidCalibration {
-                points = try await calculator.predict(regimens: input.regimens, now: now, calibrationResult: nil, alignSamplesToHour: true, horizon: .notifications)
-            }
-            guard isCurrent() else { return }
-            let events = LevelEventDetector().events(in: points, kinds: selected.kinds, after: now)
-            let count = try await scheduler.replace(events: events)
-            guard isCurrent() else { return }
-            scheduledCount = count
-            if events.isEmpty {
-                message = "No selected turning points are predicted in the next \(LevelsPredictionHorizon.notifications.futureDays) days."
-            } else if count < events.count {
-                message = "The nearest \(count) alerts are scheduled. Open fembie regularly to schedule later events."
-            }
+            try await scheduleAlerts(input: input, now: now, selected: selected, requestRevision: requestRevision)
         } catch {
-            guard isCurrent() else { return }
+            guard isCurrent(requestRevision, selected) else { return }
             _ = try? await scheduler.replace(events: [])
-            guard isCurrent() else { return }
+            guard isCurrent(requestRevision, selected) else { return }
             scheduledCount = 0
             message = "Could not schedule notifications: \(error.localizedDescription)"
+        }
+    }
+
+    private func isCurrent(_ requestRevision: Int, _ selected: LevelsNotificationPreferences) -> Bool {
+        revision == requestRevision && preferences == selected && !Task.isCancelled
+    }
+
+    private func scheduleAlerts(input: LevelsPredictionInput, now: Date, selected: LevelsNotificationPreferences,
+                                requestRevision: Int) async throws {
+        let regimens = input.regimens.filter { $0.treatment == .estradiol }
+        guard !regimens.isEmpty,
+              regimens.allSatisfy({ LevelsPredictionCalculator.model(for: $0) != nil }) else {
+            _ = try await scheduler.replace(events: [])
+            guard isCurrent(requestRevision, selected) else { return }
+            scheduledCount = 0
+            message = "Save a supported regimen to schedule estimated E2 level alerts."
+            return
+        }
+        guard !selected.kinds.isEmpty else {
+            _ = try await scheduler.replace(events: [])
+            guard isCurrent(requestRevision, selected) else { return }
+            scheduledCount = 0
+            return
+        }
+        let points: [PredictionPoint]
+        do {
+            points = try await calculator.predict(regimens: regimens, now: now,
+                calibrationResult: input.calibrationResult, alignSamplesToHour: true, horizon: .notifications)
+        } catch LevelsPredictionError.invalidCalibration {
+            points = try await calculator.predict(regimens: regimens, now: now, calibrationResult: nil,
+                                                 alignSamplesToHour: true, horizon: .notifications)
+        }
+        guard isCurrent(requestRevision, selected) else { return }
+        let events = LevelEventDetector().events(in: points, kinds: selected.kinds, after: now)
+        let count = try await scheduler.replace(events: events)
+        guard isCurrent(requestRevision, selected) else { return }
+        scheduledCount = count
+        if events.isEmpty {
+            let days = LevelsPredictionHorizon.notifications.futureDays
+            message = "No selected turning points are predicted in the next \(days) days."
+        } else if count < events.count {
+            message = "The nearest \(count) alerts are scheduled. Open fembie regularly to schedule later events."
         }
     }
 }

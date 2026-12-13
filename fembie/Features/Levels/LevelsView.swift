@@ -13,83 +13,29 @@ struct LevelsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Estimated estradiol") {
-                    if let current = model.current {
-                        LabeledContent("Estimated now · pg/mL") {
-                            Text(current.estradiolPicogramsPerMilliliter,
-                                 format: .number.precision(.fractionLength(0)))
-                        }
-                        NavigationLink {
-                            LevelsChartDetailView(
-                                input: LevelsPredictionInput(
-                                    regimens: regimenModel.regimens,
-                                    calibrationEnabled: labResultsModel.useLatestE2ResultForCalibration,
-                                    calibrationResult: labResultsModel.useLatestE2ResultForCalibration
-                                        ? labResultsModel.latestE2Result : nil
-                                ),
-                                now: current.timestamp,
-                                showsRateOfChange: false,
-                                showWellbeing: showWellbeing
-                            )
-                        } label: {
-                            LevelsChart(points: model.points, now: current.timestamp, showWellbeing: showWellbeing, wellbeing: checkInModel.checkIns)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Opens a scrollable chart")
-                        Text("Dashed line: projection assuming future doses are taken as scheduled. This is a rough estimation: DO NOT take as medical advice.")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if labResultsModel.useLatestE2ResultForCalibration {
-                            Text(model.calibrationMessage ?? "Updating calibration…")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
+                if !regimenModel.regimens.isEmpty {
+                    Section {
                         Picker("Mode", selection: $showWellbeing) {
-                            Text("E2").tag(false)
-                            Text("E2 + Wellbeing").tag(true)
+                            Text("Levels").tag(false)
+                            Text("Levels + Wellbeing").tag(true)
                         }
                         .pickerStyle(.segmented)
-                    } else if model.isLoading {
-                        ProgressView("Calculating estimates")
-                    } else {
-                        ContentUnavailableView("No estimate yet", systemImage: "chart.xyaxis.line",
-                            description: Text(regimenModel.loadError ?? model.message ?? "Loading regimen…"))
                     }
                 }
-                Section("Rate of change · dE2/dt") {
-                    if let current = model.current {
-                        LabeledContent("Estimated now · (pg/mL)/hour") {
-                            if (current.rateOfChangePicogramsPerMilliliterPerHour >= 0) {
-                                Label("Arrow", systemImage: "arrow.up")
-                                    .labelStyle(.iconOnly)
-                                    .foregroundColor(.green)
-                            } else {
-                                Label("Arrow", systemImage: "arrow.down")
-                                    .labelStyle(.iconOnly)
-                                    .foregroundColor(.red)
-                            }
-                        }
-                        NavigationLink {
-                            LevelsChartDetailView(
-                                input: LevelsPredictionInput(
-                                    regimens: regimenModel.regimens,
-                                    calibrationEnabled: labResultsModel.useLatestE2ResultForCalibration,
-                                    calibrationResult: labResultsModel.useLatestE2ResultForCalibration
-                                        ? labResultsModel.latestE2Result : nil
-                                ),
-                                now: current.timestamp,
-                                showsRateOfChange: true,
-                                showWellbeing: showWellbeing
-                            )
-                        } label: {
-                            LevelsChart(points: model.points, now: current.timestamp, showsRateOfChange: true, showWellbeing: showWellbeing, wellbeing: checkInModel.checkIns)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityHint("Opens a scrollable chart")
-                    } else {
-                        Text("The graph appears when an estimate is available.")
-                            .foregroundStyle(.secondary)
-                    }
+                if regimenModel.regimens.isEmpty
+                    || regimenModel.regimens.contains(where: { $0.treatment == .estradiol }) {
+                    LevelsEstradiolSection(model: model, showWellbeing: showWellbeing,
+                                            checkIns: checkInModel.checkIns,
+                                            loadError: regimenModel.loadError,
+                                            calibrationEnabled: labResultsModel.useLatestE2ResultForCalibration)
+                }
+                if regimenModel.regimens.contains(where: { $0.treatment == .progesterone }) {
+                    LevelsProgesteroneSection(model: model, showWellbeing: showWellbeing,
+                                               checkIns: checkInModel.checkIns)
+                }
+                if regimenModel.regimens.contains(where: { $0.treatment == .estradiol }) {
+                    LevelsRateSection(model: model, showWellbeing: showWellbeing,
+                                      checkIns: checkInModel.checkIns)
                 }
                 LevelsNotificationSection()
                 Section {
@@ -99,6 +45,15 @@ struct LevelsView: View {
                 }
             }
             .navigationTitle("Levels")
+            .navigationDestination(for: LevelsChartKind.self) { kind in
+                LevelsChartDetailView(
+                    input: LevelsPredictionInput(regimens: regimenModel.regimens,
+                        calibrationEnabled: labResultsModel.useLatestE2ResultForCalibration,
+                        calibrationResult: labResultsModel.useLatestE2ResultForCalibration
+                            ? labResultsModel.latestE2Result : nil),
+                    now: model.current?.timestamp ?? model.currentProgesterone?.timestamp ?? Date(),
+                    kind: kind, showWellbeing: showWellbeing)
+            }
         }
         .sheet(isPresented: $showModelInformation) {
             LevelsModelInformationView(model: model)

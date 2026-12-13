@@ -14,11 +14,16 @@ nonisolated struct Regimen: Identifiable, Codable, Sendable {
     var color: RegimenColor?
     /// Optional for compatibility with JSON written before standalone doses existed.
     var individualDoseOnly: Bool?
+    /// Legacy storage names remain for file compatibility; P4 amounts are active progesterone mg.
+    var substance: RegimenSubstance?
+
+    var treatment: RegimenSubstance { substance ?? .estradiol }
 
     var isRecurring: Bool { individualDoseOnly != true }
 
     init(id: UUID, ester: String, doseMilligramsOfEster: Double, route: EstradiolRoute, intervalHours: Double,
-         effectiveFrom: Date, effectiveUntil: Date?, timeZoneIdentifier: String, color: RegimenColor? = nil) throws {
+         effectiveFrom: Date, effectiveUntil: Date?, timeZoneIdentifier: String, color: RegimenColor? = nil,
+         substance: RegimenSubstance? = nil) throws {
         self.id = id
         self.ester = ester
         self.route = route
@@ -28,10 +33,16 @@ nonisolated struct Regimen: Identifiable, Codable, Sendable {
         self.effectiveUntil = effectiveUntil
         self.timeZoneIdentifier = timeZoneIdentifier
         self.color = color
+        self.substance = substance
         try validate()
     }
 
     func validate() throws {
+        if treatment == .progesterone {
+            guard ester == RegimenSubstance.progesteroneFormulation, route == .oral else {
+                throw RegimenValidationError.invalidSchedule
+            }
+        }
         guard doseMilligramsOfEster.isFinite, doseMilligramsOfEster > 0 else {
             throw RegimenValidationError.invalidDose
         }

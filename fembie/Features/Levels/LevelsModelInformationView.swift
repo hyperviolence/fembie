@@ -8,7 +8,20 @@ struct LevelsModelInformationView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Model") {
+                if !model.progesteronePoints.isEmpty {
+                    Section("Progesterone · oral micronized capsule") {
+                        ProgesteroneModelNotice()
+                        if let url = URL(string: "https://doi.org/10.1016/S0015-0282(99)00553-1") {
+                            Link("Levine & Watson (2000) · source study", destination: url)
+                        }
+                        Text("""
+                             Progesterone is plotted on its own ng/mL axis and is never adjusted by an E2 lab result \
+                             or used for E2 level alerts.
+                             """)
+                    }
+                }
+                if model.modelIdentifier != nil {
+                Section("Estradiol model") {
                     Text("Estimates include recorded history only, with untouched past doses assumed taken. Earlier doses and individual variability are not included.")
                         .foregroundStyle(.secondary)
                     if let modelIdentifier = model.modelIdentifier {
@@ -28,6 +41,7 @@ struct LevelsModelInformationView: View {
                     }
                     Text("Modeled estimates are not blood test measurements.")
                         .foregroundStyle(.secondary)
+                }
                 }
             }
             .navigationTitle("Model information")

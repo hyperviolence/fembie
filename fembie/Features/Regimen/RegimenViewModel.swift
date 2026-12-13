@@ -4,9 +4,19 @@ import Observation
 @MainActor
 @Observable
 final class RegimenViewModel {
+    var selectedSubstance: RegimenSubstance = .estradiol {
+        didSet {
+            guard selectedSubstance != oldValue else { return }
+            selectedRoute = selectedSubstance == .progesterone ? .oral
+                : EsterRoutes.getRoutes(ester: selectedEster).first ?? .intramuscular
+            dose = ""
+        }
+    }
     var selectedEster: EstradiolType = .estradiolEnanthate {
         didSet {
-            if selectedEster == .estradiolValerate {
+            if selectedSubstance == .progesterone {
+                selectedRoute = .oral
+            } else if selectedEster == .estradiolValerate {
                 selectedRoute = .intramuscular
             } else if let route = EsterRoutes.getRoutes(ester: selectedEster).first {
                 selectedRoute = route
@@ -123,19 +133,25 @@ final class RegimenViewModel {
 
     /// Saves standalone treatment metadata and exactly one event, with no recurrence.
     func addStandaloneDose(ester: EstradiolType, route: EstradiolRoute, date: Date,
-                           doseText: String, color: RegimenColor?) async throws {
+                           doseText: String, color: RegimenColor?,
+                           substance: RegimenSubstance = .estradiol) async throws {
         guard !isBusy, hasLoaded else { throw CocoaError(.fileWriteUnknown) }
-        guard EsterRoutes.getRoutes(ester: ester).contains(route),
-              LevelsPredictionCalculator.model(ester: ester.displayName, route: route) != nil else {
+        guard substance == .progesterone ? route == .oral :
+                (EsterRoutes.getRoutes(ester: ester).contains(route)
+                 && LevelsPredictionCalculator.model(ester: ester.displayName, route: route) != nil) else {
             throw LevelsPredictionError.unsupportedRegimen
         }
         guard let amount = parseNumber(doseText), amount.isFinite, amount > 0 else {
             throw RegimenValidationError.invalidDose
         }
         refreshTime()
-        var treatment = try Regimen(id: UUID(), ester: ester.displayName, doseMilligramsOfEster: amount,
+        var treatment = try Regimen(id: UUID(),
+                                    ester: substance == .progesterone
+                                        ? RegimenSubstance.progesteroneFormulation : ester.displayName,
+                                    doseMilligramsOfEster: amount,
                                     route: route, intervalHours: 24, effectiveFrom: date, effectiveUntil: nil,
-                                    timeZoneIdentifier: TimeZone.current.identifier, color: color)
+                                    timeZoneIdentifier: TimeZone.current.identifier, color: color,
+                                    substance: substance == .progesterone ? .progesterone : nil)
         treatment.individualDoseOnly = true
         treatment.injectionEvents = [
             InjectionEvent(id: UUID(), regimenID: treatment.id, scheduledAt: date,
@@ -292,6 +308,7 @@ extension RegimenViewModel {
     func beginAddingRegimen() {
         editingRegimenID = nil
         selectedColor = nil
+        selectedSubstance = .estradiol
         selectedEster = .estradiolEnanthate
         selectedRoute = .intramuscular
         dose = ""
@@ -304,6 +321,7 @@ extension RegimenViewModel {
 
     func beginEditing(_ regimen: Regimen) {
         editingRegimenID = regimen.id
+        selectedSubstance = regimen.treatment
         selectedColor = regimen.color
         selectedEster = EstradiolType.allCases.first { $0.displayName == regimen.ester } ?? .estradiolEnanthate
         selectedRoute = regimen.route
@@ -318,17 +336,21 @@ extension RegimenViewModel {
 
     private func makeDraft() throws -> Regimen {
         // Preserve imported unsupported EUn routes until a supported route is selected.
-        if selectedEster == .estradiolUndecyclate,
+        if selectedSubstance == .estradiol, selectedEster == .estradiolUndecyclate,
            LevelsPredictionCalculator.model(ester: selectedEster.displayName, route: selectedRoute) == nil {
             throw LevelsPredictionError.unsupportedRegimen
         }
         guard let dose = parseNumber(dose) else { throw RegimenValidationError.invalidDose }
         guard let intervalValue = parseNumber(interval) else { throw RegimenValidationError.invalidInterval }
         let id = editingRegimenID ?? UUID()
-        var draft = try Regimen(id: id, ester: selectedEster.displayName, doseMilligramsOfEster: dose,
+        var draft = try Regimen(id: id,
+            ester: selectedSubstance == .progesterone
+                ? RegimenSubstance.progesteroneFormulation : selectedEster.displayName,
+            doseMilligramsOfEster: dose,
             route: selectedRoute, intervalHours: intervalValue * Double(intervalUnit.rawValue),
             effectiveFrom: firstInjection, effectiveUntil: hasEffectiveUntil ? effectiveUntil : nil,
-            timeZoneIdentifier: TimeZone.current.identifier, color: selectedColor)
+            timeZoneIdentifier: TimeZone.current.identifier, color: selectedColor,
+            substance: selectedSubstance == .progesterone ? .progesterone : nil)
         if let existing = regimens.first(where: { $0.id == id }),
            existing.effectiveFrom == draft.effectiveFrom, existing.intervalHours == draft.intervalHours {
             draft.injectionEvents = existing.injectionEvents.filter { event in

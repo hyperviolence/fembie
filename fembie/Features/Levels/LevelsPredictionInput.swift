@@ -31,7 +31,8 @@ nonisolated struct LevelsPredictionInput: Equatable, Sendable {
     }
 
     private static func regimensEqual(_ left: Regimen, _ right: Regimen) -> Bool {
-        left.id == right.id && left.ester == right.ester && left.route == right.route
+        left.id == right.id && left.treatment == right.treatment
+            && left.ester == right.ester && left.route == right.route
             && left.doseMilligramsOfEster == right.doseMilligramsOfEster
             && left.isRecurring == right.isRecurring
             && left.intervalHours == right.intervalHours && left.effectiveFrom == right.effectiveFrom

@@ -14,6 +14,13 @@ final class LevelsViewModel {
     private(set) var calibrationMessage: String?
     private(set) var selectedPoint: PredictionPoint?
     private(set) var renderedPoints: [PredictionPoint] = []
+    private(set) var progesteronePoints: [ProgesteronePoint] = []
+    private(set) var renderedProgesteronePoints: [ProgesteronePoint] = []
+    private(set) var currentProgesterone: ProgesteronePoint?
+    private(set) var selectedProgesterone: ProgesteronePoint?
+    private(set) var progesteroneMessage: String?
+
+    @ObservationIgnored private let progesteroneCalculator = ProgesteronePredictionCalculator()
 
     @ObservationIgnored private let calculator: any LevelsPredictionCalculating
     @ObservationIgnored private var revision = 0
@@ -26,12 +33,20 @@ final class LevelsViewModel {
                  horizon: LevelsPredictionHorizon = .chart) async {
         revision += 1
         let requestRevision = revision
-        let isInitialLoad = current == nil
+        let isInitialLoad = current == nil && currentProgesterone == nil
         isLoading = isInitialLoad
         if isInitialLoad {
             clearPrediction()
         }
         message = nil
+        defer {
+            if revision == requestRevision { isLoading = false }
+        }
+        await refreshProgesterone(input: input, now: now, horizon: horizon, requestRevision: requestRevision)
+        guard !Task.isCancelled, revision == requestRevision else { return }
+        let input = LevelsPredictionInput(regimens: input.regimens.filter { $0.treatment == .estradiol },
+                                          isActive: input.isActive, calibrationEnabled: input.calibrationEnabled,
+                                          calibrationResult: input.calibrationResult)
         guard !input.regimens.isEmpty else {
             clearPrediction()
             isLoading = false
@@ -47,9 +62,33 @@ final class LevelsViewModel {
         }
         modelIdentifier = Set(predictionModels.map(\.modelIdentifier)).sorted().formatted(.list(type: .and))
         modelSource = Set(predictionModels.map(\.modelSource)).sorted().formatted(.list(type: .and))
-        defer {
-            if revision == requestRevision { isLoading = false }
+        await refreshEstradiol(input: input, now: now, horizon: horizon, requestRevision: requestRevision)
+    }
+
+    private func refreshProgesterone(input: LevelsPredictionInput, now: Date,
+                                     horizon: LevelsPredictionHorizon, requestRevision: Int) async {
+        let progesteroneRegimens = input.regimens.filter { $0.treatment == .progesterone }
+        do {
+            let result = try await progesteroneCalculator.predict(regimens: progesteroneRegimens,
+                                                                  now: now, horizon: horizon)
+            guard !Task.isCancelled, revision == requestRevision else { return }
+            progesteronePoints = result
+            renderedProgesteronePoints = ProgesteroneChartSeries.downsample(result, retaining: now)
+            currentProgesterone = result.first { $0.timestamp == now }
+            selectedProgesterone = nil
+            progesteroneMessage = nil
+        } catch {
+            guard !Task.isCancelled, revision == requestRevision else { return }
+            progesteronePoints = []
+            renderedProgesteronePoints = []
+            currentProgesterone = nil
+            selectedProgesterone = nil
+            progesteroneMessage = error.localizedDescription
         }
+    }
+
+    private func refreshEstradiol(input: LevelsPredictionInput, now: Date,
+                                  horizon: LevelsPredictionHorizon, requestRevision: Int) async {
         do {
             let result: [PredictionPoint]
             let updatedCalibrationMessage: String?
@@ -83,6 +122,11 @@ final class LevelsViewModel {
     }
     
     func selectPoint(nearestTo timestamp: Date?) {
+        selectedProgesterone = timestamp.flatMap { date in
+            progesteronePoints.min {
+                abs($0.timestamp.timeIntervalSince(date)) < abs($1.timestamp.timeIntervalSince(date))
+            }
+        }
         guard let timestamp, !points.isEmpty else {
             selectedPoint = nil
             return

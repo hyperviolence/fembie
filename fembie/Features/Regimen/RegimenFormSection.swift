@@ -8,10 +8,21 @@ struct RegimenFormSection: View {
 
     var body: some View {
         Section {
+            Picker("Regimen type", selection: $model.selectedSubstance) {
+                ForEach(RegimenSubstance.allCases) { substance in
+                    Text(substance.displayName).tag(substance)
+                }
+            }
+            .disabled(model.isEditing)
+            if model.selectedSubstance == .estradiol {
             Picker("Formulation", selection: $model.selectedEster) {
                 ForEach(EstradiolType.allCases.filter { enabledTypes.contains($0) }) { ester in
                     Text(ester.displayName).tag(ester)
                 }
+            }
+            } else {
+                LabeledContent("Formulation", value: RegimenSubstance.progesteroneFormulation)
+                ProgesteroneModelNotice()
             }
             Picker("Event color", selection: $model.selectedColor) {
                 Text("Default").tag(nil as RegimenColor?)
@@ -26,6 +37,7 @@ struct RegimenFormSection: View {
                 }
             }
             .pickerStyle(.navigationLink)
+            if model.selectedSubstance == .estradiol {
             Picker("Route", selection: $model.selectedRoute) {
                 ForEach(EsterRoutes.getRoutes(ester: model.selectedEster).filter { enabledRoutes.contains($0) }) { route in
                     Text(route.displayName).tag(route)
@@ -37,9 +49,13 @@ struct RegimenFormSection: View {
             if ValerateSubcutaneousNotice.applies(ester: model.selectedEster, route: model.selectedRoute) {
                 ValerateSubcutaneousNotice()
             }
-            TextField(model.selectedEster == .estradiolGel ? "Estradiol per application (mg)" : "Dose (mg)", text: $model.dose)
+            } else {
+                LabeledContent("Route", value: "Oral")
+            }
+            TextField(model.selectedSubstance == .estradiol && model.selectedEster == .estradiolGel
+                      ? "Estradiol per application (mg)" : "Dose (mg)", text: $model.dose)
                 .keyboardType(.decimalPad)
-            if model.selectedEster == .estradiolGel {
+            if model.selectedSubstance == .estradiol, model.selectedEster == .estradiolGel {
                 Text("Enter the milligrams of estradiol contained in each gel application, not the weight of the gel.")
                     .font(.caption)
                     .foregroundStyle(.secondary)

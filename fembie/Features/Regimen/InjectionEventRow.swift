@@ -20,6 +20,10 @@ struct InjectionEventRow: View {
                     .font(.headline)
                     .foregroundStyle(regimenColor?.color ?? .primary)
             }
+            if let treatment = model.regimens.first(where: { $0.id == event.regimenID }) {
+                Text(treatment.treatment.displayName)
+                    .font(.caption)
+            }
             if event.isIndividual {
                 if let treatment = model.regimens.first(where: { $0.id == event.regimenID }) {
                     Text("\(treatment.ester) · \(treatment.route.displayName)")
