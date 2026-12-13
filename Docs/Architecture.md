@@ -124,8 +124,10 @@ There is no public database or sharing.
 
 Sync includes every stored regimen (with nested dose events), separate injection
 events, check-ins, labs, calibration, and the three reminder preference groups.
-The existing JSON export format remains unchanged. Notification authorization
-and the iCloud opt-in remain device-specific.
+Manual JSON backups have a separate versioned format; see
+[backup timestamp precision](../README.md#backup-timestamp-precision). They do not
+include the additional sync-only collections or preferences. Notification
+authorization and the iCloud opt-in remain device-specific.
 
 Sync runs on activation and every 30 seconds while active, and Settings offers
 Sync Now. It does not run in the background. Offline changes remain in local

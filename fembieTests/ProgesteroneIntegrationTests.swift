@@ -39,14 +39,15 @@ struct ProgesteroneIntegrationTests {
         #expect(throws: (any Error).self) { try value.validate() }
     }
 
-    @Test func mixedExportRoundTripsAndKeepsLegacyFormatForE2Only() throws {
-        let mixed = try DataExport(regimens: [estradiol(), progesterone()], injectionEvents: [], checkIns: [])
+    @Test func legacyMixedAndEstradiolExportsRemainReadable() throws {
+        let mixed = try DataExport(formatVersion: 2, regimens: [estradiol(), progesterone()],
+                                   injectionEvents: [], checkIns: [])
         #expect(mixed.formatVersion == 2)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
         let decoded = try DataImportValidator().decodeAndValidate(encoder.encode(mixed))
         #expect(decoded.regimens.map(\.treatment) == [.estradiol, .progesterone])
-        let legacy = try DataExport(regimens: [estradiol()], injectionEvents: [], checkIns: [])
+        let legacy = try DataExport(formatVersion: 1, regimens: [estradiol()], injectionEvents: [], checkIns: [])
         #expect(legacy.formatVersion == 1)
     }
 
@@ -140,8 +141,12 @@ struct ProgesteroneIntegrationTests {
     @Test func explicitE2ExportsWithoutNewKeysForLegacyImporters() throws {
         var value = try estradiol()
         value.substance = .estradiol
-        let export = DataExport(regimens: [value], injectionEvents: [], checkIns: [])
-        let data = try JSONEncoder().encode(export)
+        let export = DataExport(formatVersion: 1, regimens: [value], injectionEvents: [], checkIns: [])
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let data = try encoder.encode(export)
+        let decoded = try DataImportValidator().decodeAndValidate(data)
+        #expect(decoded.regimens.first?.treatment == .estradiol)
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let regimens = try #require(object["regimens"] as? [[String: Any]])
         #expect(object["formatVersion"] as? Int == 1)

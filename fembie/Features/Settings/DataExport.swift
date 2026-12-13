@@ -3,7 +3,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 nonisolated struct DataExport: Codable, Sendable {
-    static let currentFormatVersion = 1
+    static let currentFormatVersion = 3
 
     let formatVersion: Int
     let appVersion: String?
@@ -86,7 +86,8 @@ nonisolated struct DataExporter: Sendable {
             checkIns: checkIns
         )
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = .iso8601
+        // Reference-epoch seconds preserve the exact Date Double, unlike ISO strings.
+        encoder.dateEncodingStrategy = .deferredToDate
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         return try DataExportFile(
             data: encoder.encode(export),
