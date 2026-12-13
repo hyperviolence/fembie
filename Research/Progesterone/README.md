@@ -133,11 +133,12 @@ The combined P4 history is capped at 10,000 administrations to bound work. Skipp
 untouched past doses are assumed taken. Future doses are projected as scheduled.
 Fixed elapsed-hour intervals retain the existing scheduling semantics across DST.
 
-Progesterone is a distinct ng/mL series on the Levels graph, white in dark appearance
-and black in light appearance. It has a separately labeled right axis. The plotting
-coordinate transform does not change hormone units; selection and accessibility
-report original ng/mL. E2 keeps its pg/mL left axis. E2 calibration, derivative
-charts, and E2 turning-point alerts exclude progesterone completely.
+Progesterone has its own Levels graph directly below estradiol, white in dark
+appearance and black in light appearance. Its native concentration axis, selection,
+and accessibility values use ng/mL. The Wellbeing mapping control applies to both
+graphs, placing check-ins at their recorded times on an independent 0–10 scale;
+detailed graphs retain metric filters. E2 retains its separate pg/mL graph. E2
+calibration, derivative charts, and E2 turning-point alerts exclude progesterone completely.
 
 Legacy files without a substance discriminator remain estradiol. Mixed/P4 exports
 use format 2; new imports accept formats 1 and 2. iCloud snapshots containing P4

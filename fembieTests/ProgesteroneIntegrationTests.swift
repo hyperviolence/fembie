@@ -105,19 +105,6 @@ struct ProgesteroneIntegrationTests {
         }
     }
 
-    @Test func dualAxisMappingDoesNotChangeConcentrationUnits() {
-        let estradiolPoints = [PredictionPoint(timestamp: now, estradiolPicogramsPerMilliliter: 200,
-                                  rateOfChangePicogramsPerMilliliterPerHour: -2)]
-        let progesteronePoints = [ProgesteronePoint(timestamp: now, nanogramsPerMilliliter: 1.5)]
-        let scale = ProgesteroneChartScale(estradiol: estradiolPoints, progesterone: progesteronePoints)
-        #expect(abs(scale.progesteroneValue(at: scale.chartValue(for: 1.5)) - 1.5) < 1e-12)
-        #expect(scale.axisValues.count == 5)
-        #expect(progesteronePoints.first?.nanogramsPerMilliliter == 1.5)
-        #expect(estradiolPoints.first?.estradiolPicogramsPerMilliliter == 200)
-        let onlyP4 = ProgesteroneChartScale(estradiol: [], progesterone: progesteronePoints)
-        #expect(onlyP4.chartValue(for: 1.5).isFinite)
-    }
-
     @Test func progesteroneCannotChangeEstradiolPredictionOrCalibration() async throws {
         let estradiolPoints = try estradiol()
         let calculator = LevelsPredictionCalculator()
@@ -148,14 +135,6 @@ struct ProgesteroneIntegrationTests {
         #expect(rendered.contains(points[4_321]))
         #expect(rendered.contains(points[5_555]))
         #expect(rendered.map(\.timestamp) == rendered.map(\.timestamp).sorted())
-    }
-
-    @Test func extremeFiniteChartAxesStayFinite() {
-        let point = ProgesteronePoint(timestamp: now, nanogramsPerMilliliter: .greatestFiniteMagnitude)
-        let scale = ProgesteroneChartScale(estradiol: [], progesterone: [point])
-        #expect(scale.progesteroneUpperBound.isFinite)
-        #expect(scale.axisValues.allSatisfy { $0.isFinite })
-        #expect(scale.chartValue(for: point.nanogramsPerMilliliter).isFinite)
     }
 
     @Test func explicitE2ExportsWithoutNewKeysForLegacyImporters() throws {

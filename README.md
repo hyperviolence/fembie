@@ -14,8 +14,8 @@ available. Availability depends on release status and your region.
 
 - Choose estradiol or oral micronized progesterone when adding regimens and
   individual doses; track scheduled, confirmed, skipped, or moved doses.
-- Overlay experimental progesterone estimates in ng/mL on the Levels graph with a
-  separate right axis (white in dark appearance, black in light appearance).
+- Show experimental progesterone estimates in a separate Levels graph below estradiol,
+  with its own ng/mL axis and optional Wellbeing mapping (white in dark appearance, black in light appearance).
   This is an approximation of an approximation, including unvalidated dose scaling,
   repeat-dose accumulation, and extrapolation; it is not medical advice.
 - Plot estimated estradiol levels and their rate of change, with supported

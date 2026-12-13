@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Draws within the E2 plot's frame, using its date range and an independent 0–10 scale.
+/// Draws within a hormone plot's frame, using its date range and an independent 0–10 scale.
 struct WellbeingOverlayChart: View {
     let checkIns: [CheckIn]
     let dateRange: ClosedRange<Date>
