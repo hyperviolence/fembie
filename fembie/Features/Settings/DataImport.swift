@@ -53,16 +53,22 @@ nonisolated struct DataImportValidator: Sendable {
             throw DataImportError.invalidJSON
         }
 
+        let version: Int
+        do {
+            version = try JSONDecoder().decode(DataExportVersion.self, from: data).formatVersion
+        } catch {
+            throw DataImportError.invalidJSON
+        }
+        guard (1...DataExport.currentFormatVersion).contains(version) else {
+            throw DataImportError.unsupportedFormatVersion(version)
+        }
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = version == 3 ? .deferredToDate : .iso8601
         let export: DataExport
         do {
             export = try decoder.decode(DataExport.self, from: data)
         } catch {
             throw DataImportError.invalidJSON
-        }
-        guard (1...2).contains(export.formatVersion) else {
-            throw DataImportError.unsupportedFormatVersion(export.formatVersion)
         }
         guard export.regimens.count <= Self.maximumRecordsPerCollection,
               export.injectionEvents.count <= Self.maximumRecordsPerCollection,
@@ -131,7 +137,13 @@ nonisolated struct DataImportValidator: Sendable {
             throw DataImportError.duplicateIdentifier
         }
         do {
-            for regimen in export.regimens { try regimen.validate() }
+            for regimen in export.regimens {
+                try regimen.validate()
+                // Reject already-lossy backups before replacing healthy data. The
+                // existing confirmed-date repair remains the load path's decision.
+                let candidate = RegimenScheduleRepair.restoringScheduledDates(in: regimen) ?? regimen
+                _ = try InjectionSchedule().extending(candidate, through: candidate.effectiveFrom)
+            }
             for event in export.injectionEvents { try event.validate() }
             for checkIn in export.checkIns { try checkIn.validate() }
         } catch {

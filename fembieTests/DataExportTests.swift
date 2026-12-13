@@ -32,7 +32,7 @@ struct DataExportTests {
 
         let file = try await DataExporter(repository: repository).makeFile()
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = .iso8601
+        decoder.dateDecodingStrategy = .deferredToDate
         let export = try decoder.decode(DataExport.self, from: file.data)
 
         #expect(export.regimens.map(\.id) == [regimen.id])

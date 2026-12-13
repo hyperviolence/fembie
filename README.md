@@ -172,6 +172,23 @@ the new check.
 - `Packages/EstradiolPK`: prediction models and their numerical tests.
 - `fembieTests`: application logic, persistence, and chart regression tests.
 
+## Backup timestamp precision
+
+New JSON exports use **format version 3**. Every date is a JSON number containing
+seconds since **2001-01-01 00:00:00 UTC** (Foundation's reference epoch), preserving
+the exact `Date` value used by local storage and scheduling. These are not Unix
+seconds. This avoids dropping fractional recurrence times when restoring a backup.
+Older app versions reject version 3; update fembie before restoring a new backup.
+
+The importer still reads version 1 and 2 backups with their original ISO 8601 date
+strings, including legacy estradiol and progesterone records. It rejects a backup
+whose saved recurring dates cannot be extended consistently before replacing local
+data. Previously truncated fractions cannot be recovered; this check prevents a
+known-invalid historical backup from replacing healthy tracking data. The existing
+repair for older confirmed-date records remains available during regimen loading.
+Local store and iCloud snapshot formats are unchanged.
+
+
 ## Documentation
 
 - [Architecture](Docs/Architecture.md): app structure, storage, predictions,

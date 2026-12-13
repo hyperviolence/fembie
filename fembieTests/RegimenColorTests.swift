@@ -36,7 +36,8 @@ struct RegimenColorTests {
         #expect(try JSONDecoder().decode(Regimen.self, from: localData).color == nil)
         let encoder = JSONEncoder()
         encoder.dateEncodingStrategy = .iso8601
-        let data = try encoder.encode(DataExport(regimens: [regimen], injectionEvents: [], checkIns: []))
+        let data = try encoder.encode(DataExport(formatVersion: 1, regimens: [regimen],
+                                                 injectionEvents: [], checkIns: []))
         #expect(try DataImportValidator().decodeAndValidate(data).regimens.first?.color == nil)
 
         var object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
