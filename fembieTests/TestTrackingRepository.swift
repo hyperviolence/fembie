@@ -10,6 +10,7 @@ actor TestTrackingRepository: TrackingRepository {
     var failWrites = false
     var writeDelay: Duration = .zero
     var failReadsAfterWrite = false
+    private(set) var replacementCalls = 0
     private(set) var writes = 0
     private(set) var checkInWrites = 0
     private(set) var labWrites = 0
@@ -115,7 +116,9 @@ actor TestTrackingRepository: TrackingRepository {
         storedInjectionEvents.append(event)
     }
 
-    func replaceTrackingData(regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) throws {
+    func replaceTrackingData(regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) async throws {
+        replacementCalls += 1
+        if writeDelay != .zero { try await Task.sleep(for: writeDelay) }
         if failWrites { throw CocoaError(.fileWriteNoPermission) }
         storedRegimens = regimens
         storedInjectionEvents = injectionEvents

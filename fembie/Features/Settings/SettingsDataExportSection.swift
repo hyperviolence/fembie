@@ -4,14 +4,14 @@ import UniformTypeIdentifiers
 struct SettingsDataExportSection: View {
     @Environment(DataExportViewModel.self) private var model
     @State private var exportFile: DataExportFile?
-    @State private var pendingImport: Data?
     @State private var isFileExporterPresented = false
     @State private var isFileImporterPresented = false
-    @State private var isImportConfirmationPresented = false
     @State private var showError = false
     @State private var errorTitle = ""
     @State private var errorMessage = ""
     @State private var showImportSuccess = false
+    @State private var isImportConfirmationVisible = false
+    @State private var importResult: Result<Void, any Error>?
 
     var body: some View {
         Section {
@@ -24,6 +24,29 @@ struct SettingsDataExportSection: View {
                 isFileImporterPresented = true
             }
             .disabled(model.isExporting || model.isImporting)
+            .sheet(item: Binding(
+                get: { model.pendingImport },
+                set: { if $0 == nil { model.cancelImport() } }
+            ), onDismiss: {
+                isImportConfirmationVisible = false
+                presentImportResult()
+            }, content: { preview in
+                DataImportConfirmationView(preview: preview) {
+                    performImport(id: preview.id)
+                } onCancel: {
+                    model.cancelImport()
+                }
+            })
+            .alert(errorTitle, isPresented: $showError) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text(errorMessage)
+            }
+            .alert("Import complete", isPresented: $showImportSuccess) {
+                Button("OK", role: .cancel) { }
+            } message: {
+                Text("Your regimen, injection, and check-in data was imported.")
+            }
         } footer: {
             if model.isExporting {
                 Text("Preparing export…")
@@ -49,30 +72,6 @@ struct SettingsDataExportSection: View {
         .fileImporter(isPresented: $isFileImporterPresented, allowedContentTypes: [.json]) { result in
             receiveImport(result)
         }
-        .confirmationDialog(
-            "Replace existing data?",
-            isPresented: $isImportConfirmationPresented,
-            titleVisibility: .visible
-        ) {
-            Button("Import and replace data", role: .destructive) {
-                performImport()
-            }
-            Button("Cancel", role: .cancel) {
-                pendingImport = nil
-            }
-        } message: {
-            Text("The selected file will be strictly validated before any existing data is replaced. This cannot be undone.")
-        }
-        .alert(errorTitle, isPresented: $showError) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text(errorMessage)
-        }
-        .alert("Import complete", isPresented: $showImportSuccess) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text("Your regimen, injection, and check-in data was imported.")
-        }
     }
 
     private func prepareExport() {
@@ -95,25 +94,38 @@ struct SettingsDataExportSection: View {
             defer {
                 if hasAccess { url.stopAccessingSecurityScopedResource() }
             }
-            pendingImport = try Data(contentsOf: url, options: .mappedIfSafe)
-            isImportConfirmationPresented = true
+            let data = try Data(contentsOf: url)
+            try model.prepareImport(data, fileName: url.lastPathComponent)
+            isImportConfirmationVisible = true
         } catch {
-            present(error, title: "Could not read import file")
+            model.cancelImport()
+            present(error, title: "Could not import data")
         }
     }
 
-    private func performImport() {
-        guard let pendingImport else { return }
-        self.pendingImport = nil
+    private func performImport(id: UUID) {
         Task {
             do {
-                try await model.importData(pendingImport)
-                showImportSuccess = true
+                try await model.confirmImport(id: id)
+                importResult = .success(())
             } catch is CancellationError {
                 return
             } catch {
-                present(error, title: "Could not import data")
+                importResult = .failure(error)
             }
+            // A fast repository may finish while the sheet is still dismissing.
+            if !isImportConfirmationVisible { presentImportResult() }
+        }
+    }
+
+    private func presentImportResult() {
+        guard let importResult else { return }
+        self.importResult = nil
+        switch importResult {
+        case .success:
+            showImportSuccess = true
+        case .failure(let error):
+            present(error, title: "Could not import data")
         }
     }
 
