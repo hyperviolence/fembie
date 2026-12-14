@@ -32,10 +32,11 @@ nonisolated struct DataImportValidator: Sendable {
     ]
     private static let regimenKeys: Set<String> = [
         "id", "ester", "doseMilligramsOfEster", "route", "intervalHours", "effectiveFrom",
-        "effectiveUntil", "timeZoneIdentifier", "injectionEvents", "color", "individualDoseOnly", "substance"
+        "effectiveUntil", "timeZoneIdentifier", "injectionEvents", "color", "individualDoseOnly", "substance",
+        "firstInjectionSide"
     ]
     private static let eventKeys: Set<String> = [
-        "id", "regimenID", "scheduledAt", "doseMilligramsOfEster", "adjustment", "isIndividual"
+        "id", "regimenID", "scheduledAt", "doseMilligramsOfEster", "adjustment", "isIndividual", "injectionSide"
     ]
     private static let checkInKeys: Set<String> = ["id", "recordedAt", "mood", "libido", "energy", "customRatings"]
 
@@ -63,7 +64,7 @@ nonisolated struct DataImportValidator: Sendable {
             throw DataImportError.unsupportedFormatVersion(version)
         }
         let decoder = JSONDecoder()
-        decoder.dateDecodingStrategy = version == 3 ? .deferredToDate : .iso8601
+        decoder.dateDecodingStrategy = version >= 3 ? .deferredToDate : .iso8601
         let export: DataExport
         do {
             export = try decoder.decode(DataExport.self, from: data)
@@ -77,6 +78,10 @@ nonisolated struct DataImportValidator: Sendable {
         }
 
         guard export.formatVersion >= 2 || !export.regimens.contains(where: { $0.treatment == .progesterone }) else {
+            throw DataImportError.invalidValue
+        }
+        guard version >= 4 || !(export.regimens.contains(where: \.hasInjectionSideMetadata)
+            || export.injectionEvents.contains { $0.injectionSide != nil }) else {
             throw DataImportError.invalidValue
         }
         try validateObjectArrays(root)
@@ -154,6 +159,10 @@ nonisolated struct DataImportValidator: Sendable {
         guard export.injectionEvents.allSatisfy({ regimenIDs.contains($0.regimenID) }) else {
             throw DataImportError.inconsistentInjectionEvent
         }
+        let regimensByID = Dictionary(uniqueKeysWithValues: export.regimens.map { ($0.id, $0) })
+        guard export.injectionEvents.allSatisfy({ event in
+            event.injectionSide == nil || regimensByID[event.regimenID]?.supportsInjectionSides == true
+        }) else { throw DataImportError.invalidValue }
         let nestedEvents = export.regimens.flatMap(\.injectionEvents)
         let topLevelEvents = Dictionary(uniqueKeysWithValues: export.injectionEvents.map { ($0.id, $0) })
         guard unique(nestedEvents.map(\.id)),
@@ -165,7 +174,8 @@ nonisolated struct DataImportValidator: Sendable {
                   return nested.regimenID == topLevel.regimenID &&
                       nested.scheduledAt == topLevel.scheduledAt &&
                       nested.doseMilligramsOfEster == topLevel.doseMilligramsOfEster &&
-                      nested.adjustment == topLevel.adjustment && nested.isIndividual == topLevel.isIndividual
+                      nested.adjustment == topLevel.adjustment && nested.isIndividual == topLevel.isIndividual &&
+                      nested.injectionSide == topLevel.injectionSide
               }) else {
             throw DataImportError.inconsistentInjectionEvent
         }

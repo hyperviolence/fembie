@@ -17,6 +17,21 @@ nonisolated struct Regimen: Identifiable, Codable, Sendable {
     /// Legacy storage names remain for file compatibility; P4 amounts are active progesterone mg.
     var substance: RegimenSubstance?
 
+    /// Nil disables suggestions without removing recorded event sides.
+    var firstInjectionSide: InjectionSide?
+
+    var supportsInjectionSides: Bool {
+        treatment == .estradiol && (route == .intramuscular || route == .subcutaneous)
+    }
+
+    var hasInjectionSideMetadata: Bool {
+        firstInjectionSide != nil || injectionEvents.contains { $0.injectionSide != nil }
+    }
+
+    var requiredSyncVersion: Int {
+        hasInjectionSideMetadata ? 3 : (treatment == .progesterone ? 2 : 1)
+    }
+
     var treatment: RegimenSubstance { substance ?? .estradiol }
 
     var isRecurring: Bool { individualDoseOnly != true }
@@ -38,6 +53,7 @@ nonisolated struct Regimen: Identifiable, Codable, Sendable {
     }
 
     func validate() throws {
+        try validateInjectionSideMetadata()
         if treatment == .progesterone {
             guard ester == RegimenSubstance.progesteroneFormulation, route == .oral else {
                 throw RegimenValidationError.invalidSchedule
@@ -67,6 +83,12 @@ nonisolated struct Regimen: Identifiable, Codable, Sendable {
         }
         for event in injectionEvents {
             try event.validate(for: id)
+        }
+    }
+
+    private func validateInjectionSideMetadata() throws {
+        guard supportsInjectionSides || !hasInjectionSideMetadata else {
+            throw RegimenValidationError.invalidSchedule
         }
     }
 

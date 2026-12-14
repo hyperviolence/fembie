@@ -52,6 +52,9 @@ struct RegimenFormSection: View {
             } else {
                 LabeledContent("Route", value: "Oral")
             }
+            if model.supportsInjectionSides {
+                InjectionSideSettings(model: model)
+            }
             TextField(model.selectedSubstance == .estradiol && model.selectedEster == .estradiolGel
                       ? "Estradiol per application (mg)" : "Dose (mg)", text: $model.dose)
                 .keyboardType(.decimalPad)

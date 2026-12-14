@@ -6,9 +6,8 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
     var records: [String: Data] = [:]
 
     mutating func insert<T: Encodable>(_ value: T, key: String) throws {
-        if let regimen = value as? Regimen, regimen.treatment == .progesterone {
-            version = max(version, 2)
-        }
+        if let regimen = value as? Regimen { version = max(version, regimen.requiredSyncVersion) }
+        if let event = value as? InjectionEvent, event.injectionSide != nil { version = max(version, 3) }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         records[key] = try encoder.encode(value)
@@ -21,7 +20,7 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
     }
 
     func validate() throws {
-        guard (1...2).contains(version) else { throw SyncError.unsupportedVersion }
+        guard (1...3).contains(version) else { throw SyncError.unsupportedVersion }
         let decoder = JSONDecoder()
         for (key, data) in records {
             switch key.split(separator: "/").first {
@@ -34,6 +33,7 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
                 let value = try decoder.decode(InjectionEvent.self, from: data)
                 guard key == "event/\(value.id)" else { throw SyncError.invalidData }
                 try value.validate()
+                try validateEventVersion(value)
             case "checkIn":
                 let value = try decoder.decode(CheckIn.self, from: data)
                 guard key == "checkIn/\(value.id)" else { throw SyncError.invalidData }
@@ -60,20 +60,82 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
             default: throw SyncError.invalidData
             }
         }
+        try validateSideOwners()
+        try validateSideEventCopies()
+    }
+
+    private func validateEventVersion(_ event: InjectionEvent) throws {
+        guard event.injectionSide == nil || version >= 3 else { throw SyncError.unsupportedVersion }
+    }
+
+    private func validateSideOwners() throws {
+        let regimens = try values(Regimen.self, prefix: "regimen/")
+        let owners = Dictionary(uniqueKeysWithValues: regimens.map { ($0.id, $0) })
+        for event in try values(InjectionEvent.self, prefix: "event/") where event.injectionSide != nil {
+            guard owners[event.regimenID]?.supportsInjectionSides == true else { throw SyncError.invalidData }
+        }
+    }
+
+    private func validateSideEventCopies() throws {
+        guard version >= 3 else { return }
+        let decoder = JSONDecoder()
+        for regimen in try values(Regimen.self, prefix: "regimen/") {
+            for nested in regimen.injectionEvents {
+                guard let data = records["event/\(nested.id)"] else { continue }
+                let separate = try decoder.decode(InjectionEvent.self, from: data)
+                guard nested == separate else { throw SyncError.invalidData }
+            }
+        }
+    }
+
+    /// In v3, the independently merged event record owns an existing duplicate ID.
+    private mutating func reconcileSideEventCopies() throws {
+        guard version >= 3 else { return }
+        let decoder = JSONDecoder()
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        for var regimen in try values(Regimen.self, prefix: "regimen/") {
+            for index in regimen.injectionEvents.indices {
+                let key = "event/\(regimen.injectionEvents[index].id)"
+                guard let data = records[key] else { continue }
+                regimen.injectionEvents[index] = try decoder.decode(InjectionEvent.self, from: data)
+            }
+            try regimen.validate()
+            records["regimen/\(regimen.id)"] = try encoder.encode(regimen)
+        }
     }
 
     private func validateSubstanceVersion(_ regimen: Regimen) throws {
-        guard version >= 2 || regimen.treatment == .estradiol else { throw SyncError.unsupportedVersion }
+        guard version >= regimen.requiredSyncVersion else { throw SyncError.unsupportedVersion }
+    }
+
+    private func validateSideMetadataVersion() throws {
+        let decoder = JSONDecoder()
+        for (key, data) in records {
+            if key.hasPrefix("regimen/") {
+                let regimen = try decoder.decode(Regimen.self, from: data)
+                guard version >= regimen.requiredSyncVersion else { throw SyncError.unsupportedVersion }
+            } else if key.hasPrefix("event/") {
+                let event = try decoder.decode(InjectionEvent.self, from: data)
+                guard event.injectionSide == nil || version >= 3 else { throw SyncError.unsupportedVersion }
+            }
+        }
     }
 
     /// Independent edits are combined. If both devices changed the same record,
     /// the already-uploaded version wins, including deletions.
     static func merge(local: Self, remote: Self, baseline: Self) throws -> Self {
-        guard [local.version, remote.version, baseline.version].allSatisfy({ (1...2).contains($0) }) else {
+        guard [local.version, remote.version, baseline.version].allSatisfy({ (1...3).contains($0) }) else {
             throw SyncError.unsupportedVersion
         }
+        try local.validateSideMetadataVersion()
+        try remote.validateSideMetadataVersion()
+        try baseline.validateSideMetadataVersion()
+        try local.validateSideEventCopies()
+        try remote.validateSideEventCopies()
+        try baseline.validateSideEventCopies()
         var result = remote
-        // Sticky compatibility fence: old clients must not decode then silently erase P4 metadata.
+        // Sticky compatibility fence: old clients must not silently erase treatment or side metadata.
         result.version = max(local.version, remote.version, baseline.version)
         for key in Set(local.records.keys).union(baseline.records.keys) {
             if local.records[key] != baseline.records[key],
@@ -81,6 +143,8 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
                 result.records[key] = local.records[key]
             }
         }
+        try result.reconcileSideEventCopies()
+        try result.validateSideMetadataVersion()
         return result
     }
 }

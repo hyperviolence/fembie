@@ -21,7 +21,7 @@ nonisolated enum RegimenScheduleRepair {
                   event.scheduledAt.timeIntervalSinceReferenceDate.isFinite else { return nil }
             result.injectionEvents[index] = InjectionEvent(id: event.id, regimenID: event.regimenID,
                 scheduledAt: expected, doseMilligramsOfEster: event.doseMilligramsOfEster,
-                adjustment: .moved(actualAt: event.scheduledAt))
+                adjustment: .moved(actualAt: event.scheduledAt), injectionSide: event.injectionSide)
             changed = true
         }
         return changed ? result : nil

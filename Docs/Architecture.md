@@ -35,7 +35,7 @@ if rollback also fails, the error retains both failures and the recovery directo
 location for manual recovery. Cleanup failure may leave recovery copies behind.
 This handles reported write failures; it is not a crash-atomic transaction across
 multiple files and does not guarantee recovery after process termination.
-The sticky progesterone sync-version fence is never lowered by a restore.
+The sticky treatment and injection-side sync-version fences are never lowered by a restore.
 
 Saving inserts or updates a regimen by ID, preserving the other saved regimens.
 Edits update the existing record; there is no separate history of edits or audit trail.
@@ -139,6 +139,17 @@ Manual JSON backups have a separate versioned format; see
 [backup timestamp precision](../README.md#backup-timestamp-precision). They do not
 include the additional sync-only collections or preferences. Notification
 authorization and the iCloud opt-in remain device-specific.
+
+Injection-side settings and recorded sides require sync snapshot version 3, including
+sides in nested or separate events. The local compatibility fence is sticky across
+save, import, cloud apply, deletion and reset; version 2 remains sufficient for
+progesterone without side metadata. All devices must upgrade before syncing version 3.
+Older clients reject it rather than silently discarding optional fields.
+For version 3 snapshots, a separate event record is authoritative for an existing
+nested event with the same ID after record-level merging. The complete event is
+copied into that existing nested slot while regimen metadata remains independently
+merged. Unmatched separate events stay separate; they are not converted into
+recurrence slots or individual doses. Inconsistent duplicate inputs are rejected.
 
 Sync runs on activation and every 30 seconds while active, and Settings offers
 Sync Now. It does not run in the background. Offline changes remain in local

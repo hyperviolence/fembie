@@ -30,6 +30,9 @@ available. Availability depends on release status and your region.
 - Receive optional notifications for estimated E2 peaks, lows, and rate-of-change
   turning points, forecast up to 90 days ahead. The nearest alerts are queued;
   open the app regularly to refresh them.
+- Optionally track Left/Right injection sides for each estradiol injection regimen.
+  Suggestions alternate after explicitly recorded administrations; skipped or assumed
+  doses do not advance rotation, and recorded sides can be corrected.
 - Store tracking data locally on your device.
 
 Level predictions are mathematical estimates, not blood test measurements.
@@ -174,19 +177,25 @@ the new check.
 
 ## Backup timestamp precision
 
-New JSON exports use **format version 3**. Every date is a JSON number containing
+New JSON exports use **format version 4**, including optional injection-side metadata. Every date is a JSON number containing
 seconds since **2001-01-01 00:00:00 UTC** (Foundation's reference epoch), preserving
 the exact `Date` value used by local storage and scheduling. These are not Unix
 seconds. This avoids dropping fractional recurrence times when restoring a backup.
-Older app versions reject version 3; update fembie before restoring a new backup.
+Older app versions reject version 4; update fembie before restoring a new backup.
 
 The importer still reads version 1 and 2 backups with their original ISO 8601 date
-strings, including legacy estradiol and progesterone records. It rejects a backup
+strings, and version 3 backups with numeric reference-epoch dates, including legacy
+estradiol and progesterone records. Missing injection sides remain unknown and side
+tracking starts disabled. It rejects a backup
 whose saved recurring dates cannot be extended consistently before replacing local
 data. Previously truncated fractions cannot be recovered; this check prevents a
 known-invalid historical backup from replacing healthy tracking data. The existing
 repair for older confirmed-date records remains available during regimen loading.
-Local store and iCloud snapshot formats are unchanged.
+Local files retain optional side metadata. iCloud snapshots containing side settings or
+recorded sides require sync version 3. This compatibility fence remains after disabling
+tracking, deleting doses or regimens, importing older backups, and resetting regimen
+data. Update every syncing device before using injection-side tracking; older clients
+reject these snapshots instead of removing fields they do not understand.
 
 
 ## Documentation

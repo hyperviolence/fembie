@@ -86,7 +86,7 @@ struct DataImportPreviewTests {
         let model = DataExportViewModel(repository: repository)
         let invalid = [
             Data("not JSON".utf8),
-            Data(#"{"formatVersion":4,"regimens":[],"injectionEvents":[],"checkIns":[]}"#.utf8),
+            Data(#"{"formatVersion":5,"regimens":[],"injectionEvents":[],"checkIns":[]}"#.utf8),
             Data(#"{"formatVersion":3,"regimens":[],"injectionEvents":[],"checkIns":[],"extra":true}"#.utf8),
             Data("""
             {"regimens":[],"injectionEvents":[],"checkIns":[{
@@ -200,7 +200,7 @@ struct DataImportPreviewTests {
 
     private func encode(_ export: DataExport) throws -> Data {
         let encoder = JSONEncoder()
-        encoder.dateEncodingStrategy = export.formatVersion == 3 ? .deferredToDate : .iso8601
+        encoder.dateEncodingStrategy = export.formatVersion >= 3 ? .deferredToDate : .iso8601
         return try encoder.encode(export)
     }
 }
