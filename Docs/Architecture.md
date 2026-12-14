@@ -26,6 +26,17 @@ Writes are atomic, and loaded records are cached in memory.
 - `injectionEvents.json`: a separate event API; prediction uses the events inside
   saved regimens instead.
 
+Validated backup imports can replace undecodable tracking JSON. Before replacing
+files, the repository snapshots their exact bytes and missing-file state, keeping
+recovery copies in an app-private `.restore-<UUID>` directory under `Tracking`.
+If a write throws, it restores the attempted files and leaves memory caches
+unchanged. Successful replacement or rollback removes those recovery copies;
+if rollback also fails, the error retains both failures and the recovery directory
+location for manual recovery. Cleanup failure may leave recovery copies behind.
+This handles reported write failures; it is not a crash-atomic transaction across
+multiple files and does not guarantee recovery after process termination.
+The sticky progesterone sync-version fence is never lowered by a restore.
+
 Saving inserts or updates a regimen by ID, preserving the other saved regimens.
 Edits update the existing record; there is no separate history of edits or audit trail.
 Predictions stay in memory.

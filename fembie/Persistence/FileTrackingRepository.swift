@@ -9,6 +9,7 @@ actor FileTrackingRepository: TrackingRepository {
     private let baseURL: URL
     private let encoder: JSONEncoder
     private let decoder: JSONDecoder
+    private let replacementWriter: @Sendable (Data, URL) throws -> Void
 
     private enum Store: String {
         case syncVersion = "syncVersion.json"
@@ -19,8 +20,12 @@ actor FileTrackingRepository: TrackingRepository {
     }
 
     // Loading happens on the actor, rather than escaping self during initialization.
-    init(baseURL: URL = URL.applicationSupportDirectory.appending(path: "Tracking", directoryHint: .isDirectory)) {
+    init(baseURL: URL = URL.applicationSupportDirectory.appending(path: "Tracking", directoryHint: .isDirectory),
+         replacementWriter: @escaping @Sendable (Data, URL) throws -> Void = { data, url in
+             try data.write(to: url, options: .atomic)
+         }) {
         self.baseURL = baseURL
+        self.replacementWriter = replacementWriter
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         self.encoder = encoder
@@ -153,20 +158,15 @@ actor FileTrackingRepository: TrackingRepository {
     }
 
     func replaceTrackingData(regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) throws {
+        let replacements = try [
+            (baseURL.appending(path: Store.regimens.rawValue), encoder.encode(regimens)),
+            (baseURL.appending(path: Store.injectionEvents.rawValue), encoder.encode(injectionEvents)),
+            (baseURL.appending(path: Store.checkIns.rawValue), encoder.encode(checkIns))
+        ]
+        // Snapshot bytes, not decoded values: a backup must also recover corrupt JSON.
+        let replacement = try TrackingDataReplacement(files: replacements, baseURL: baseURL)
         if regimens.contains(where: { $0.treatment == .progesterone }) { try raiseSyncVersion(to: 2) }
-        let previousRegimens = try self.regimens()
-        let previousEvents = try self.injectionEvents()
-        let previousCheckIns = try self.checkIns()
-        do {
-            try persist(regimens, to: .regimens)
-            try persist(injectionEvents, to: .injectionEvents)
-            try persist(checkIns, to: .checkIns)
-        } catch {
-            try? persist(previousRegimens, to: .regimens)
-            try? persist(previousEvents, to: .injectionEvents)
-            try? persist(previousCheckIns, to: .checkIns)
-            throw error
-        }
+        try replacement.commit(using: replacementWriter)
         regimensCache = regimens
         injectionEventsCache = injectionEvents
         checkInsCache = checkIns
