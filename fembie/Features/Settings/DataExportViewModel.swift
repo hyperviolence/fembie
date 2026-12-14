@@ -7,6 +7,7 @@ final class DataExportViewModel {
     private(set) var isExporting = false
     private(set) var isImporting = false
     private(set) var importRevision = 0
+    private(set) var pendingImport: DataImportPreview?
 
     @ObservationIgnored private let exporter: DataExporter
     @ObservationIgnored private let importer: DataImporter
@@ -16,11 +17,25 @@ final class DataExportViewModel {
         importer = DataImporter(repository: repository)
     }
 
-    func importData(_ data: Data) async throws {
+    func prepareImport(_ data: Data, fileName: String) throws {
+        pendingImport = nil
         guard !isImporting else { throw CancellationError() }
+        pendingImport = try DataImportPreview(data: data, fileName: fileName)
+    }
+
+    func cancelImport() {
+        pendingImport = nil
+    }
+
+    func confirmImport(id: UUID) async throws {
+        guard !isImporting, let preview = pendingImport, preview.id == id else {
+            throw CancellationError()
+        }
+        // Consume before suspending so dismissal or a second tap cannot reuse this import.
+        pendingImport = nil
         isImporting = true
         defer { isImporting = false }
-        try await importer.importData(data)
+        try await importer.importData(preview.data)
         importRevision += 1
     }
 
