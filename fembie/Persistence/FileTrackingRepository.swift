@@ -37,6 +37,7 @@ actor FileTrackingRepository: TrackingRepository {
         if let regimensCache { return regimensCache }
         let values: [Regimen] = try load(from: .regimens)
         for value in values { try value.validate() }
+        if let version = values.map(\.requiredSyncVersion).max(), version > 1 { try raiseSyncVersion(to: version) }
         regimensCache = values
         return values
     }
@@ -44,6 +45,13 @@ actor FileTrackingRepository: TrackingRepository {
     func injectionEvents() throws -> [InjectionEvent] {
         if let injectionEventsCache { return injectionEventsCache }
         let values: [InjectionEvent] = try load(from: .injectionEvents)
+        for event in values where event.injectionSide != nil {
+            try event.validate()
+            guard try regimens().first(where: { $0.id == event.regimenID })?.supportsInjectionSides == true else {
+                throw RegimenValidationError.invalidSchedule
+            }
+        }
+        if values.contains(where: { $0.injectionSide != nil }) { try raiseSyncVersion(to: 3) }
         injectionEventsCache = values
         return values
     }
@@ -103,12 +111,28 @@ actor FileTrackingRepository: TrackingRepository {
 
     func save(_ regimen: Regimen) throws {
         try regimen.validate()
-        if regimen.treatment == .progesterone { try raiseSyncVersion(to: 2) }
+        if !regimen.supportsInjectionSides,
+           try injectionEvents().contains(where: { $0.regimenID == regimen.id && $0.injectionSide != nil }) {
+            throw RegimenValidationError.injectionHistoryConflict
+        }
+        try raiseSyncVersion(to: regimen.requiredSyncVersion)
         // A valid save can also recover a store whose previous JSON is corrupt.
         var values = (try? regimens()) ?? []
         upsert(&values, item: regimen)
         values.sort { $0.effectiveFrom < $1.effectiveFrom }
-        try persist(values, to: .regimens)
+        if regimen.injectionEvents.contains(where: { $0.injectionSide != nil }) {
+            let events = try injectionEvents()
+            let nested = Dictionary(uniqueKeysWithValues: regimen.injectionEvents.map { ($0.id, $0) })
+            let normalized = events.map { event in
+                guard event.regimenID == regimen.id, let replacement = nested[event.id],
+                      replacement.injectionSide != nil else { return event }
+                return replacement
+            }
+            try persistSideLinkedData(regimens: values, events: normalized)
+            injectionEventsCache = normalized
+        } else {
+            try persist(values, to: .regimens)
+        }
         regimensCache = values
     }
 
@@ -131,11 +155,33 @@ actor FileTrackingRepository: TrackingRepository {
         injectionEventsCache = remainingEvents
     }
 
+}
+
+extension FileTrackingRepository {
     func save(_ event: InjectionEvent) throws {
         try event.validate()
+        if event.injectionSide != nil {
+            guard try regimens().first(where: { $0.id == event.regimenID })?.supportsInjectionSides == true else {
+                throw RegimenValidationError.invalidSchedule
+            }
+            try raiseSyncVersion(to: 3)
+        }
         var values = try injectionEvents()
         upsert(&values, item: event)
-        try persist(values, to: .injectionEvents)
+        if event.injectionSide != nil {
+            var owners = try regimens()
+            if let owner = owners.firstIndex(where: { $0.id == event.regimenID }),
+               let nested = owners[owner].injectionEvents.firstIndex(where: { $0.id == event.id }) {
+                owners[owner].injectionEvents[nested] = event
+                try owners[owner].validate()
+                try persistSideLinkedData(regimens: owners, events: values)
+                regimensCache = owners
+            } else {
+                try persist(values, to: .injectionEvents)
+            }
+        } else {
+            try persist(values, to: .injectionEvents)
+        }
         injectionEventsCache = values
     }
 
@@ -158,6 +204,14 @@ actor FileTrackingRepository: TrackingRepository {
     }
 
     func replaceTrackingData(regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) throws {
+        for regimen in regimens { try regimen.validate() }
+        for event in injectionEvents where event.injectionSide != nil {
+            guard regimens.first(where: { $0.id == event.regimenID })?.supportsInjectionSides == true else {
+                throw RegimenValidationError.invalidSchedule
+            }
+            try event.validate()
+        }
+        try validateSideReplacement(regimens: regimens, events: injectionEvents)
         let replacements = try [
             (baseURL.appending(path: Store.regimens.rawValue), encoder.encode(regimens)),
             (baseURL.appending(path: Store.injectionEvents.rawValue), encoder.encode(injectionEvents)),
@@ -165,7 +219,9 @@ actor FileTrackingRepository: TrackingRepository {
         ]
         // Snapshot bytes, not decoded values: a backup must also recover corrupt JSON.
         let replacement = try TrackingDataReplacement(files: replacements, baseURL: baseURL)
-        if regimens.contains(where: { $0.treatment == .progesterone }) { try raiseSyncVersion(to: 2) }
+        let version = max(regimens.map(\.requiredSyncVersion).max() ?? 1,
+                          injectionEvents.contains { $0.injectionSide != nil } ? 3 : 1)
+        try raiseSyncVersion(to: version)
         try replacement.commit(using: replacementWriter)
         regimensCache = regimens
         injectionEventsCache = injectionEvents
@@ -211,7 +267,7 @@ actor FileTrackingRepository: TrackingRepository {
         do {
             let data = try Data(contentsOf: baseURL.appending(path: Store.syncVersion.rawValue))
             let version = try decoder.decode(Int.self, from: data)
-            guard (1...2).contains(version) else { throw SyncError.unsupportedVersion }
+            guard (1...3).contains(version) else { throw SyncError.unsupportedVersion }
             return version
         } catch CocoaError.fileReadNoSuchFile {
             return 1
@@ -231,6 +287,25 @@ actor FileTrackingRepository: TrackingRepository {
             return []
         }
         return try decoder.decode([Element].self, from: data)
+    }
+
+    private func validateSideReplacement(regimens: [Regimen], events: [InjectionEvent]) throws {
+        guard regimens.contains(where: \.hasInjectionSideMetadata)
+            || events.contains(where: { $0.injectionSide != nil }) else { return }
+        var snapshot = SyncSnapshot()
+        for regimen in regimens { try snapshot.insert(regimen, key: "regimen/\(regimen.id)") }
+        for event in events { try snapshot.insert(event, key: "event/\(event.id)") }
+        try snapshot.validate()
+    }
+
+    /// Side-bearing duplicate IDs represent one event, committed together in both legacy stores.
+    private func persistSideLinkedData(regimens: [Regimen], events: [InjectionEvent]) throws {
+        let files = try [
+            (baseURL.appending(path: Store.regimens.rawValue), encoder.encode(regimens)),
+            (baseURL.appending(path: Store.injectionEvents.rawValue), encoder.encode(events))
+        ]
+        let replacement = try TrackingDataReplacement(files: files, baseURL: baseURL)
+        try replacement.commit(using: replacementWriter)
     }
 
     private func persist<T: Encodable>(_ value: T, to store: Store) throws {

@@ -1,7 +1,7 @@
 import Foundation
 @testable import fembie
 
-actor TestTrackingRepository: TrackingRepository {
+actor TestTrackingRepository {
     var storedRegimens: [Regimen]
     var storedInjectionEvents: [InjectionEvent] = []
     var storedCheckIns: [CheckIn] = []
@@ -134,3 +134,6 @@ actor TestTrackingRepository: TrackingRepository {
         if failReadsAfterWrite { failReads = true }
     }
 }
+
+// Keep protocol isolation inference separate from the actor and its initializer.
+extension TestTrackingRepository: TrackingRepository {}

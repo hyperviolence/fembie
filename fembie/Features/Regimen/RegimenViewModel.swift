@@ -24,6 +24,8 @@ final class RegimenViewModel {
         }
     }
     var selectedRoute: EstradiolRoute = .intramuscular
+    var tracksInjectionSides = false
+    var firstInjectionSide: InjectionSide = .left
     var selectedColor: RegimenColor?
     var dose = ""
     var interval = ""
@@ -43,6 +45,7 @@ final class RegimenViewModel {
     private(set) var alertMessage = ""
     private(set) var loadError: String?
     private(set) var regimens: [Regimen] = []
+    private(set) var separateInjectionEvents: [InjectionEvent] = []
     private(set) var editingRegimenID: UUID?
     private(set) var isBusy = false
     private(set) var hasLoaded = false
@@ -54,7 +57,6 @@ final class RegimenViewModel {
     @ObservationIgnored private let clock: @MainActor () -> Date
     @ObservationIgnored private let locale: Locale
     @ObservationIgnored private let schedule = InjectionSchedule()
-
     init(repository: any TrackingRepository, locale: Locale = .current,
          clock: @escaping @MainActor () -> Date = { Date() }) {
         self.repository = repository
@@ -67,13 +69,13 @@ final class RegimenViewModel {
     }
 
     func refreshTime() { now = clock() }
-
     func load() async {
         guard !isBusy else { return }
         isBusy = true
         defer { isBusy = false }
         refreshTime()
         do {
+            let separate = try await repository.injectionEvents().filter { $0.injectionSide != nil }
             var loaded: [Regimen] = []
             for saved in try await repository.regimens() {
                 let repair = RegimenScheduleRepair.restoringScheduledDates(in: saved)
@@ -84,6 +86,7 @@ final class RegimenViewModel {
                 }
                 loaded.append(extended)
             }
+            separateInjectionEvents = separate
             regimens = loaded.sorted { $0.effectiveFrom < $1.effectiveFrom }
             loadError = nil
             hasLoaded = true
@@ -99,6 +102,7 @@ final class RegimenViewModel {
         defer { isBusy = false }
         try await repository.resetRegimenData()
         regimens = []
+        separateInjectionEvents = []
         beginAddingRegimen()
         pastCount = 2
         futureCount = 1
@@ -134,7 +138,7 @@ final class RegimenViewModel {
     /// Saves standalone treatment metadata and exactly one event, with no recurrence.
     func addStandaloneDose(ester: EstradiolType, route: EstradiolRoute, date: Date,
                            doseText: String, color: RegimenColor?,
-                           substance: RegimenSubstance = .estradiol) async throws {
+                           substance: RegimenSubstance = .estradiol, injectionSide: InjectionSide? = nil) async throws {
         guard !isBusy, hasLoaded else { throw CocoaError(.fileWriteUnknown) }
         guard substance == .progesterone ? route == .oral :
                 (EsterRoutes.getRoutes(ester: ester).contains(route)
@@ -152,18 +156,20 @@ final class RegimenViewModel {
                                     route: route, intervalHours: 24, effectiveFrom: date, effectiveUntil: nil,
                                     timeZoneIdentifier: TimeZone.current.identifier, color: color,
                                     substance: substance == .progesterone ? .progesterone : nil)
+        treatment.firstInjectionSide = injectionSide
         treatment.individualDoseOnly = true
         treatment.injectionEvents = [
             InjectionEvent(id: UUID(), regimenID: treatment.id, scheduledAt: date,
                            doseMilligramsOfEster: amount, adjustment: date <= now ? .confirmed : .none,
-                           isIndividual: true)
+                           isIndividual: true, injectionSide: date <= now ? injectionSide : nil)
         ]
+        try treatment.validate()
         isBusy = true
         defer { isBusy = false }
         try await repository.save(treatment)
         regimens.append(treatment)
         regimens.sort { $0.effectiveFrom < $1.effectiveFrom }
-        let allEvents = regimens.flatMap(\.injectionEvents)
+        let allEvents = self.allEvents
         if date <= now {
             pastCount = max(pastCount, allEvents.filter { $0.scheduledAt >= date && $0.scheduledAt <= now }.count)
         } else {
@@ -172,7 +178,8 @@ final class RegimenViewModel {
     }
 
     /// Adds a single administration without changing the recurrence or other doses.
-    func addIndividualDose(regimenID: UUID, date: Date, doseText: String) async throws {
+    func addIndividualDose(regimenID: UUID, date: Date, doseText: String,
+                           injectionSide: InjectionSide? = nil) async throws {
         guard !isBusy, hasLoaded,
               let index = regimens.firstIndex(where: { $0.id == regimenID }) else {
             throw CocoaError(.fileWriteUnknown)
@@ -181,50 +188,58 @@ final class RegimenViewModel {
             throw RegimenValidationError.invalidDose
         }
         refreshTime()
+        let history = regimenWithSideHistory(id: regimenID) ?? regimens[index]
+        let suggestedSide = InjectionSideRotation.nextSide(in: history, now: now, through: date)
         let event = InjectionEvent(id: UUID(), regimenID: regimenID, scheduledAt: date,
                                    doseMilligramsOfEster: amount,
-                                   adjustment: date <= now ? .confirmed : .none, isIndividual: true)
+                                   adjustment: date <= now ? .confirmed : .none,
+                                   isIndividual: true,
+                                   injectionSide: injectionSide ?? (date <= now ? suggestedSide : nil))
         try event.validate(for: regimenID)
         var updated = regimens[index]
         guard updated.injectionEvents.count < InjectionSchedule.maximumEventCount else {
             throw RegimenValidationError.tooManyEvents
         }
         updated.injectionEvents.append(event)
+        try updated.validate()
         updated.injectionEvents.sort { $0.scheduledAt < $1.scheduledAt }
         isBusy = true
         defer { isBusy = false }
         try await repository.save(updated)
         regimens[index] = updated
         // Reveal the added dose even when its date is outside the initial visible page.
-        let allEvents = regimens.flatMap(\.injectionEvents)
+        let allEvents = self.allEvents
         if date <= now {
             pastCount = max(pastCount, allEvents.filter { $0.scheduledAt >= date && $0.scheduledAt <= now }.count)
         } else {
             futureCount = max(futureCount, allEvents.filter { $0.scheduledAt > now && $0.scheduledAt <= date }.count)
         }
     }
+}
 
-    func setAdjustment(eventID: UUID, to adjustment: InjectionAdjustment) async {
-        guard hasLoaded, !isBusy,
-              let regimenIndex = regimens.firstIndex(where: { $0.injectionEvents.contains { $0.id == eventID } }),
-              let eventIndex = regimens[regimenIndex].injectionEvents.firstIndex(where: { $0.id == eventID }) else { return }
-        refreshTime()
-        let event = regimens[regimenIndex].injectionEvents[eventIndex]
-        let resolved: InjectionAdjustment
-        if adjustment == .confirmed {
-            if case .moved(let actualAt) = event.adjustment, actualAt <= now { resolved = event.adjustment }
-            else if event.scheduledAt > now { resolved = .moved(actualAt: now) }
-            else { resolved = .confirmed }
-        } else { resolved = adjustment }
-        guard event.adjustment != resolved else { return }
-        var updated = regimens[regimenIndex]
-        updated.injectionEvents[eventIndex].adjustment = resolved
+extension RegimenViewModel {
+    /// Commits either storage shape before publishing any visible event change.
+    func persistInjectionChange(_ event: InjectionEvent, regimenIndex: Int, eventIndex: Int?) async -> Bool {
         isBusy = true
         defer { isBusy = false }
         do {
-            try await repository.save(updated)
-            regimens[regimenIndex] = updated
-        } catch { present("Could not save dose change: \(error.localizedDescription). Your previous status is unchanged.") }
+            if let eventIndex {
+                var updated = regimens[regimenIndex]
+                updated.injectionEvents[eventIndex] = event
+                try updated.validate()
+                try await repository.save(updated)
+                regimens[regimenIndex] = updated
+            } else {
+                try await repository.save(event)
+                if let index = separateInjectionEvents.firstIndex(where: { $0.id == event.id }) {
+                    separateInjectionEvents[index] = event
+                }
+            }
+            return true
+        } catch {
+            present("Could not save dose change: \(error.localizedDescription). Your previous status is unchanged.")
+            return false
+        }
     }
 
     func deleteRegimen(_ regimen: Regimen) async {
@@ -234,17 +249,17 @@ final class RegimenViewModel {
         do {
             try await repository.deleteRegimen(id: regimen.id)
             regimens.removeAll { $0.id == regimen.id }
+            separateInjectionEvents.removeAll { $0.regimenID == regimen.id }
             if editingRegimenID == regimen.id { beginAddingRegimen() }
             present("Regimen deleted.")
         } catch {
             present("Could not delete regimen: \(error.localizedDescription)")
         }
     }
-
     func showMorePast() { pastCount += 3 }
     func showMoreFuture() async {
         guard !isBusy, let regimen = savedRegimen else { return }
-        let available = regimens.flatMap(\.injectionEvents).filter { $0.scheduledAt > now }.count
+        let available = allEvents.filter { $0.scheduledAt > now }.count
         if available > futureCount {
             futureCount += 3
             return
@@ -262,7 +277,6 @@ final class RegimenViewModel {
             futureCount += 3
         } catch { present("Could not extend the schedule: \(error.localizedDescription)") }
     }
-
     private func present(_ message: String) {
         alertMessage = message
         showAlert = true
@@ -271,13 +285,6 @@ final class RegimenViewModel {
 
 // Form state, editing, and validation share the observable model’s stored properties.
 extension RegimenViewModel {
-    var recurringRegimens: [Regimen] { regimens.filter(\.isRecurring) }
-    var activeRegimens: [Regimen] { regimens.filter { $0.isEffective(at: now) } }
-    var savedRegimen: Regimen? {
-        editingRegimenID.flatMap { id in regimens.first { $0.id == id } }
-            ?? activeRegimens.last ?? recurringRegimens.last(where: { $0.effectiveFrom <= now }) ?? recurringRegimens.first
-    }
-    var isEditing: Bool { editingRegimenID != nil }
     var validationMessage: String? {
         do {
             let draft = try makeDraft()
@@ -286,28 +293,11 @@ extension RegimenViewModel {
         } catch { return error.localizedDescription }
     }
     var canSave: Bool { !isBusy && validationMessage == nil }
-    var visibleEvents: [InjectionEvent] {
-        let events = regimens.flatMap(\.injectionEvents).sorted { $0.scheduledAt < $1.scheduledAt }
-        let past = events.filter { $0.scheduledAt <= now }
-        let future = events.filter { $0.scheduledAt > now }
-        return Array(past.suffix(pastCount)) + Array(future.prefix(futureCount))
-    }
-    var hasMorePast: Bool {
-        regimens.flatMap(\.injectionEvents).filter { $0.scheduledAt <= now }.count > pastCount
-    }
-    var hasMoreFuture: Bool {
-        regimens.flatMap(\.injectionEvents).filter { $0.scheduledAt > now }.count > futureCount
-    }
-    var regimenTitle: String {
-        guard let savedRegimen else { return "Saved regimen" }
-        if savedRegimen.effectiveFrom > now { return "Upcoming regimen" }
-        if let until = savedRegimen.effectiveUntil, until <= now { return "Ended regimen" }
-        return "Current regimen"
-    }
-
     func beginAddingRegimen() {
         editingRegimenID = nil
         selectedColor = nil
+        tracksInjectionSides = false
+        firstInjectionSide = .left
         selectedSubstance = .estradiol
         selectedEster = .estradiolEnanthate
         selectedRoute = .intramuscular
@@ -325,6 +315,8 @@ extension RegimenViewModel {
         selectedColor = regimen.color
         selectedEster = EstradiolType.allCases.first { $0.displayName == regimen.ester } ?? .estradiolEnanthate
         selectedRoute = regimen.route
+        tracksInjectionSides = regimen.firstInjectionSide != nil
+        firstInjectionSide = regimen.firstInjectionSide ?? .left
         dose = regimen.doseMilligramsOfEster.formatted(.number.locale(locale).grouping(.never))
         intervalUnit = .days
         interval = (regimen.intervalHours / 24).formatted(.number.locale(locale).grouping(.never)
@@ -351,7 +343,21 @@ extension RegimenViewModel {
             effectiveFrom: firstInjection, effectiveUntil: hasEffectiveUntil ? effectiveUntil : nil,
             timeZoneIdentifier: TimeZone.current.identifier, color: selectedColor,
             substance: selectedSubstance == .progesterone ? .progesterone : nil)
-        if let existing = regimens.first(where: { $0.id == id }),
+        draft.firstInjectionSide = draft.supportsInjectionSides && tracksInjectionSides ? firstInjectionSide : nil
+        let existing = regimens.first(where: { $0.id == id })
+        if let existing, !draft.supportsInjectionSides,
+           existing.hasInjectionSideMetadata || separateInjectionEvents.contains(where: { $0.regimenID == id }) {
+            throw RegimenValidationError.injectionHistoryConflict
+        }
+        // A schedule rewrite must never discard explicitly recorded side history.
+        if let existing, existing.injectionEvents.contains(where: { $0.injectionSide != nil }),
+           existing.effectiveFrom != draft.effectiveFrom || existing.intervalHours != draft.intervalHours ||
+            existing.injectionEvents.contains(where: { event in
+                event.injectionSide != nil && (draft.effectiveUntil.map { event.scheduledAt >= $0 } ?? false)
+            }) {
+            throw RegimenValidationError.injectionHistoryConflict
+        }
+        if let existing,
            existing.effectiveFrom == draft.effectiveFrom, existing.intervalHours == draft.intervalHours {
             draft.injectionEvents = existing.injectionEvents.filter { event in
                 !event.isIndividual && (draft.effectiveUntil.map { event.scheduledAt < $0 } ?? true)
@@ -359,6 +365,7 @@ extension RegimenViewModel {
                 var updated = InjectionEvent(id: event.id, regimenID: event.regimenID,
                     scheduledAt: event.scheduledAt, doseMilligramsOfEster: dose)
                 updated.adjustment = event.adjustment
+                updated.injectionSide = event.injectionSide
                 return updated
             }
         }

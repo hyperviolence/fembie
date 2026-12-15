@@ -9,6 +9,8 @@ struct AddIndividualDoseView: View {
     @State private var color: RegimenColor?
     @State private var date = Date()
     @State private var dose = ""
+    @State private var recordsSide = false
+    @State private var injectionSide: InjectionSide = .left
     @State private var errorMessage: String?
 
     var body: some View {
@@ -51,6 +53,16 @@ struct AddIndividualDoseView: View {
                         LabeledContent("Route", value: "Oral")
                         ProgesteroneModelNotice()
                     }
+                    if substance == .estradiol, route == .intramuscular || route == .subcutaneous {
+                        Toggle("Track injection side", isOn: $recordsSide)
+                        if recordsSide {
+                            Picker("Injection side", selection: $injectionSide) {
+                                ForEach(InjectionSide.allCases) { side in
+                                    Text(side.label).tag(side)
+                                }
+                            }
+                        }
+                    }
                     DatePicker("Dose date", selection: $date)
                     TextField("Dose (mg)", text: $dose)
                         .keyboardType(.decimalPad)
@@ -91,7 +103,11 @@ struct AddIndividualDoseView: View {
                                 try await model.addStandaloneDose(ester: ester,
                                                                   route: substance == .progesterone ? .oral : route,
                                                                   date: date,
-                                                                  doseText: dose, color: color, substance: substance)
+                                                                  doseText: dose, color: color, substance: substance,
+                                                                  injectionSide: recordsSide
+                                                                    && substance == .estradiol
+                                                                    && [.intramuscular, .subcutaneous].contains(route)
+                                                                    ? injectionSide : nil)
                                 dismiss()
                             } catch {
                                 errorMessage = error.localizedDescription

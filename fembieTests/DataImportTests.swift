@@ -118,10 +118,10 @@ struct DataImportTests {
 
     @Test func rejectsFutureFormatVersions() {
         let data = """
-        {"formatVersion":4,"regimens":[],"injectionEvents":[],"checkIns":[]}
+        {"formatVersion":5,"regimens":[],"injectionEvents":[],"checkIns":[]}
         """.data(using: .utf8) ?? Data()
 
-        #expect(throws: DataImportError.unsupportedFormatVersion(4)) {
+        #expect(throws: DataImportError.unsupportedFormatVersion(5)) {
             try DataImportValidator().decodeAndValidate(data)
         }
     }
@@ -155,7 +155,7 @@ struct DataImportTests {
         let file = try await DataExporter(repository: TestTrackingRepository()).makeFile(appVersion: "9.8.7")
         let object = try #require(JSONSerialization.jsonObject(with: file.data) as? [String: Any])
 
-        #expect(object["formatVersion"] as? Int == 3)
+        #expect(object["formatVersion"] as? Int == 4)
         #expect(object["appVersion"] as? String == "9.8.7")
     }
 

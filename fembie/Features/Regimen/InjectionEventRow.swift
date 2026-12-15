@@ -3,6 +3,7 @@ import SwiftUI
 struct InjectionEventRow: View {
     @Bindable var model: RegimenViewModel
     @State private var showingDelayPicker = false
+    @State private var showingSideRecorder = false
     let event: InjectionEvent
     @State private var delayedUntil = Date()
 
@@ -34,14 +35,33 @@ struct InjectionEventRow: View {
                     .foregroundStyle(.secondary)
             }
             Label(status.title, systemImage: status.systemImage)
-                .foregroundColor(status.color)
+                .foregroundStyle(status.color)
             if case .moved(let actualAt) = event.adjustment {
                 LabeledContent("Moved to", value: actualAt.formatted(date: .abbreviated, time: .shortened))
+            }
+            if let side = event.injectionSide {
+                LabeledContent("Injection side", value: side.abbreviation)
+                    .accessibilityLabel("Recorded injection side, \(side.label)")
+            } else if model.canRecordInjectionSide(for: event) {
+                if event.scheduledAt > model.now, let side = model.suggestedInjectionSide(for: event) {
+                    LabeledContent("Suggested side · provisional", value: side.abbreviation)
+                        .accessibilityLabel("Provisional suggested injection side, \(side.label)")
+                } else {
+                    Text("Side not recorded").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if model.canRecordInjectionSide(for: event),
+               InjectionSideRotation.actualDate(of: event, now: model.now) != nil {
+                Button("Edit injection side") { showingSideRecorder = true }
             }
             ViewThatFits(in: .horizontal) {
                 HStack {
                     Button("Taken") {
-                        Task { await model.setAdjustment(eventID: event.id, to: .confirmed) }
+                        if model.canRecordInjectionSide(for: event) {
+                            showingSideRecorder = true
+                        } else {
+                            Task { await model.setAdjustment(eventID: event.id, to: .confirmed) }
+                        }
                     }
                         .disabled(status == .confirmed)
                     Button("Skipped") {
@@ -58,7 +78,11 @@ struct InjectionEventRow: View {
                 
                 VStack(alignment: .leading) {
                     Button("Taken") {
-                        Task { await model.setAdjustment(eventID: event.id, to: .confirmed) }
+                        if model.canRecordInjectionSide(for: event) {
+                            showingSideRecorder = true
+                        } else {
+                            Task { await model.setAdjustment(eventID: event.id, to: .confirmed) }
+                        }
                     }
                         .disabled(status == .confirmed)
                     Button("Skipped") {
@@ -74,6 +98,9 @@ struct InjectionEventRow: View {
                 }
             }
             .buttonStyle(.bordered)
+        }
+        .sheet(isPresented: $showingSideRecorder) {
+            RecordInjectionSideView(model: model, event: event)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Dose \(event.scheduledAt.formatted(date: .abbreviated, time: .shortened)), \(status.title)")

@@ -3,7 +3,7 @@ import Foundation
 import UniformTypeIdentifiers
 
 nonisolated struct DataExport: Codable, Sendable {
-    static let currentFormatVersion = 3
+    static let currentFormatVersion = 4
 
     let formatVersion: Int
     let appVersion: String?
@@ -13,7 +13,10 @@ nonisolated struct DataExport: Codable, Sendable {
 
     init(formatVersion: Int = Self.currentFormatVersion, appVersion: String? = nil,
          regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) {
-        self.formatVersion = regimens.contains { $0.treatment == .progesterone } ? max(2, formatVersion) : formatVersion
+        let hasSides = regimens.contains(where: \.hasInjectionSideMetadata)
+            || injectionEvents.contains { $0.injectionSide != nil }
+        self.formatVersion = hasSides ? max(4, formatVersion)
+            : (regimens.contains { $0.treatment == .progesterone } ? max(2, formatVersion) : formatVersion)
         self.appVersion = appVersion
         self.regimens = regimens
         self.injectionEvents = injectionEvents
