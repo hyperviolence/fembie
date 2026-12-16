@@ -7,6 +7,7 @@ nonisolated struct DataImportPreview: Identifiable, Sendable {
     let regimenCount: Int
     let injectionRecordCount: Int
     let checkInCount: Int
+    let stashLotCount: Int?
     let data: Data
 
     init(data: Data, fileName: String) throws {
@@ -24,5 +25,6 @@ nonisolated struct DataImportPreview: Identifiable, Sendable {
             export.injectionEvents.map(\.id) + export.regimens.flatMap(\.injectionEvents).map(\.id)
         ).count
         checkInCount = export.checkIns.count
+        stashLotCount = export.stash?.lots.filter { $0.removedAt == nil }.count
     }
 }

@@ -2,16 +2,19 @@ import Foundation
 
 /// One app-owned actor serializes reads and atomic writes to local JSON stores.
 actor FileTrackingRepository: TrackingRepository {
-    private var regimensCache: [Regimen]?
-    private var injectionEventsCache: [InjectionEvent]?
-    private var checkInsCache: [CheckIn]?
-    private var labResultsCache: [LabResult]?
-    private let baseURL: URL
-    private let encoder: JSONEncoder
-    private let decoder: JSONDecoder
-    private let replacementWriter: @Sendable (Data, URL) throws -> Void
+    var regimensCache: [Regimen]?
+    var injectionEventsCache: [InjectionEvent]?
+    var checkInsCache: [CheckIn]?
+    var labResultsCache: [LabResult]?
+    var stashCache: StashState?
+    let clock: @Sendable () -> Date
+    let baseURL: URL
+    let encoder: JSONEncoder
+    let decoder: JSONDecoder
+    let replacementWriter: @Sendable (Data, URL) throws -> Void
 
-    private enum Store: String {
+    enum Store: String, CaseIterable {
+        case stash = "stash.json"
         case syncVersion = "syncVersion.json"
         case regimens = "regimens.json"
         case injectionEvents = "injectionEvents.json"
@@ -21,10 +24,12 @@ actor FileTrackingRepository: TrackingRepository {
 
     // Loading happens on the actor, rather than escaping self during initialization.
     init(baseURL: URL = URL.applicationSupportDirectory.appending(path: "Tracking", directoryHint: .isDirectory),
+         clock: @escaping @Sendable () -> Date = { Date() },
          replacementWriter: @escaping @Sendable (Data, URL) throws -> Void = { data, url in
              try data.write(to: url, options: .atomic)
          }) {
         self.baseURL = baseURL
+        self.clock = clock
         self.replacementWriter = replacementWriter
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -70,7 +75,7 @@ actor FileTrackingRepository: TrackingRepository {
         return values
     }
 
-    func resetRegimenData() throws {
+    func resetRegimenDataWithoutStash() throws {
         // A reset must also recover stores whose JSON can no longer be decoded.
         let previousEvents = try? injectionEvents()
         let previousRegimens = try? regimens()
@@ -109,7 +114,7 @@ actor FileTrackingRepository: TrackingRepository {
         labResultsCache = values
     }
 
-    func save(_ regimen: Regimen) throws {
+    func saveWithoutStash(_ regimen: Regimen) throws {
         try regimen.validate()
         if !regimen.supportsInjectionSides,
            try injectionEvents().contains(where: { $0.regimenID == regimen.id && $0.injectionSide != nil }) {
@@ -136,7 +141,7 @@ actor FileTrackingRepository: TrackingRepository {
         regimensCache = values
     }
 
-    func deleteRegimen(id: UUID) throws {
+    func deleteRegimenWithoutStash(id: UUID) throws {
         var savedRegimens = try regimens()
         guard savedRegimens.contains(where: { $0.id == id }) else { return }
         let previousRegimens = savedRegimens
@@ -158,7 +163,7 @@ actor FileTrackingRepository: TrackingRepository {
 }
 
 extension FileTrackingRepository {
-    func save(_ event: InjectionEvent) throws {
+    func saveWithoutStash(_ event: InjectionEvent) throws {
         try event.validate()
         if event.injectionSide != nil {
             guard try regimens().first(where: { $0.id == event.regimenID })?.supportsInjectionSides == true else {
@@ -203,7 +208,8 @@ extension FileTrackingRepository {
         checkInsCache = values
     }
 
-    func replaceTrackingData(regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) throws {
+    func replaceTrackingDataWithoutStash(regimens: [Regimen], injectionEvents: [InjectionEvent],
+                                         checkIns: [CheckIn]) throws {
         for regimen in regimens { try regimen.validate() }
         for event in injectionEvents where event.injectionSide != nil {
             guard regimens.first(where: { $0.id == event.regimenID })?.supportsInjectionSides == true else {
@@ -234,6 +240,7 @@ extension FileTrackingRepository {
         for value in try injectionEvents() { try snapshot.insert(value, key: "event/\(value.id)") }
         for value in try checkIns() { try snapshot.insert(value, key: "checkIn/\(value.id)") }
         for value in try labResults() { try snapshot.insert(value, key: "lab/\(value.id)") }
+        if hasStash { try snapshot.insertStash(stashState()) }
         return snapshot
     }
 
@@ -251,10 +258,12 @@ extension FileTrackingRepository {
         for value in events { try value.validate() }
         for value in checkIns { try value.validate() }
         for value in labs { try value.validate() }
+        let stash = try merged.stashState()
         let oldLabs = try labResults()
         do {
             try persist(labs, to: .labResults)
-            try replaceTrackingData(regimens: regimens, injectionEvents: events, checkIns: checkIns)
+            try replaceTrackingData(regimens: regimens, injectionEvents: events, checkIns: checkIns,
+                                    stash: stash, at: clock())
         } catch {
             try? persist(oldLabs, to: .labResults)
             throw error
@@ -263,23 +272,23 @@ extension FileTrackingRepository {
         return current.records != merged.records.filter { !$0.key.hasPrefix("preference/") }
     }
 
-    private func syncVersion() throws -> Int {
+    func syncVersion() throws -> Int {
         do {
             let data = try Data(contentsOf: baseURL.appending(path: Store.syncVersion.rawValue))
             let version = try decoder.decode(Int.self, from: data)
-            guard (1...3).contains(version) else { throw SyncError.unsupportedVersion }
+            guard (1...4).contains(version) else { throw SyncError.unsupportedVersion }
             return version
         } catch CocoaError.fileReadNoSuchFile {
             return 1
         }
     }
 
-    private func raiseSyncVersion(to version: Int) throws {
+    func raiseSyncVersion(to version: Int) throws {
         let current = try syncVersion()
         if version > current { try persist(version, to: .syncVersion) }
     }
 
-    private func load<Element: Decodable>(from store: Store) throws -> [Element] {
+    func load<Element: Decodable>(from store: Store) throws -> [Element] {
         let data: Data
         do {
             data = try Data(contentsOf: baseURL.appending(path: store.rawValue))
@@ -289,7 +298,7 @@ extension FileTrackingRepository {
         return try decoder.decode([Element].self, from: data)
     }
 
-    private func validateSideReplacement(regimens: [Regimen], events: [InjectionEvent]) throws {
+    func validateSideReplacement(regimens: [Regimen], events: [InjectionEvent]) throws {
         guard regimens.contains(where: \.hasInjectionSideMetadata)
             || events.contains(where: { $0.injectionSide != nil }) else { return }
         var snapshot = SyncSnapshot()
@@ -299,7 +308,7 @@ extension FileTrackingRepository {
     }
 
     /// Side-bearing duplicate IDs represent one event, committed together in both legacy stores.
-    private func persistSideLinkedData(regimens: [Regimen], events: [InjectionEvent]) throws {
+    func persistSideLinkedData(regimens: [Regimen], events: [InjectionEvent]) throws {
         let files = try [
             (baseURL.appending(path: Store.regimens.rawValue), encoder.encode(regimens)),
             (baseURL.appending(path: Store.injectionEvents.rawValue), encoder.encode(events))
@@ -308,13 +317,13 @@ extension FileTrackingRepository {
         try replacement.commit(using: replacementWriter)
     }
 
-    private func persist<T: Encodable>(_ value: T, to store: Store) throws {
+    func persist<T: Encodable>(_ value: T, to store: Store) throws {
         let data = try encoder.encode(value)
         try FileManager.default.createDirectory(at: baseURL, withIntermediateDirectories: true)
         try data.write(to: baseURL.appending(path: store.rawValue), options: .atomic)
     }
 
-    private func upsert<T: Identifiable>(_ array: inout [T], item: T) {
+    func upsert<T: Identifiable>(_ array: inout [T], item: T) {
         if let index = array.firstIndex(where: { $0.id == item.id }) {
             array[index] = item
         } else {

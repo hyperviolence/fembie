@@ -2,6 +2,7 @@ import Foundation
 @testable import fembie
 
 actor TestTrackingRepository {
+    var storedStash = StashState()
     var storedRegimens: [Regimen]
     var storedInjectionEvents: [InjectionEvent] = []
     var storedCheckIns: [CheckIn] = []
@@ -33,6 +34,51 @@ actor TestTrackingRepository {
 
     func seed(labResults: [LabResult]) {
         storedLabResults = labResults
+    }
+
+    func exportTrackingData(appVersion: String?, now: Date) throws -> DataExport {
+        if failReads { throw CocoaError(.fileReadCorruptFile) }
+        return DataExport(appVersion: appVersion, regimens: storedRegimens,
+                          injectionEvents: storedInjectionEvents, checkIns: storedCheckIns, stash: storedStash)
+    }
+
+    func stashState() throws -> StashState {
+        if failReads { throw CocoaError(.fileReadCorruptFile) }
+        return storedStash
+    }
+
+    func reconcileStash(now: Date) throws -> StashState {
+        storedStash = try StashLedger().reconciling(storedStash, regimens: storedRegimens,
+                                                  events: storedInjectionEvents, now: now)
+        return storedStash
+    }
+
+    func saveStashLot(_ lot: StashLot) throws {
+        if failWrites { throw CocoaError(.fileWriteNoPermission) }
+        try lot.validate()
+        storedStash.lots.append(lot)
+    }
+
+    func removeStashLot(id: UUID, at date: Date) throws {
+        if failWrites { throw CocoaError(.fileWriteNoPermission) }
+        if let index = storedStash.lots.firstIndex(where: { $0.id == id }) { storedStash.lots[index].removedAt = date }
+    }
+
+    func saveStashPreferences(_ preferences: StashPreferences) throws {
+        if failWrites { throw CocoaError(.fileWriteNoPermission) }
+        try preferences.validate()
+        storedStash.preferences = preferences
+    }
+
+    func resetStash(at date: Date) throws {
+        if failWrites { throw CocoaError(.fileWriteNoPermission) }
+        storedStash = StashState(reconciliationFloor: date, resetAt: date)
+    }
+
+    func replaceTrackingData(regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn],
+                             stash: StashState?, at date: Date) async throws {
+        try await replaceTrackingData(regimens: regimens, injectionEvents: injectionEvents, checkIns: checkIns)
+        if let stash { storedStash = stash } else { storedStash.rebase(at: date) }
     }
 
     func regimens() throws -> [Regimen] {

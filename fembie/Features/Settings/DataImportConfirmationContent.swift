@@ -25,6 +25,9 @@ struct DataImportConfirmationContent: View {
                     Text(preview.injectionRecordCount, format: .number)
                         .monospacedDigit()
                 }
+                if let count = preview.stashLotCount {
+                    LabeledContent("Stash lots") { Text(count, format: .number) }
+                }
                 LabeledContent("Check-ins") {
                     Text(preview.checkInCount, format: .number)
                         .monospacedDigit()
@@ -43,6 +46,13 @@ struct DataImportConfirmationContent: View {
                         Image(systemName: "exclamationmark.triangle")
                             .foregroundStyle(.orange)
                     }
+                    Text(preview.stashLotCount == nil
+                         ? "Stash is not included. Your stock and settled usage will be preserved; " +
+                             "restored history will " +
+                             "not consume it again."
+                         : "Your Stash stock, usage, and opening checkpoints will be replaced, including " +
+                             "an explicitly " +
+                             "empty Stash.")
                     Text("""
                     Your current regimens, injection records and check-ins will be replaced. This cannot be undone.
                     """)

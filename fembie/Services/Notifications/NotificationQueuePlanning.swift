@@ -49,7 +49,8 @@ nonisolated enum NotificationQueuePlanner {
                         now: Date) -> RegimenNotificationPlan {
         let owned = pending.filter { $0.identifier.hasPrefix(RegimenNotificationEvent.identifierPrefix) }
         let levels = pending.filter { $0.identifier.hasPrefix(LevelNotificationEvent.identifierPrefix) }
-        let otherCount = pending.count - owned.count - levels.count
+        let stash = pending.filter { $0.identifier.hasPrefix(StashWarning.identifierPrefix) }
+        let otherCount = pending.count - owned.count - levels.count - stash.count
         let desired = RegimenNotificationScheduler.upcomingEvents(
             events,
             otherPendingCount: otherCount,
@@ -57,7 +58,10 @@ nonisolated enum NotificationQueuePlanner {
         )
         let desiredIDs = Set(desired.map(\.id))
         let existingIDs = Set(owned.map(\.identifier))
-        let levelSlots = max(0, 64 - max(1, otherCount) - desired.count)
+        let stashSlots = max(0, 64 - max(1, otherCount) - desired.count)
+        let orderedStash = stash.sorted { ($0.timestamp ?? .distantFuture) < ($1.timestamp ?? .distantFuture) }
+        let excessStashIDs = orderedStash.dropFirst(stashSlots).map(\.identifier)
+        let levelSlots = max(0, stashSlots - min(stash.count, stashSlots))
         let excessLevelIDs = levels.sorted {
             ($0.timestamp ?? .distantFuture) < ($1.timestamp ?? .distantFuture)
         }.dropFirst(levelSlots).map(\.identifier)
@@ -68,7 +72,7 @@ nonisolated enum NotificationQueuePlanner {
         }
         return RegimenNotificationPlan(
             desired: desired,
-            identifiersToRemove: existingIDs.subtracting(desiredIDs).union(excessLevelIDs),
+            identifiersToRemove: existingIDs.subtracting(desiredIDs).union(excessStashIDs).union(excessLevelIDs),
             eventsToAdd: additions
         )
     }

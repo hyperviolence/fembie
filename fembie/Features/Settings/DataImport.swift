@@ -28,7 +28,7 @@ nonisolated struct DataImportValidator: Sendable {
     static let maximumFileSize = 10 * 1_024 * 1_024
     static let maximumRecordsPerCollection = 10_000
     private static let rootKeys: Set<String> = [
-        "formatVersion", "appVersion", "regimen", "regimens", "injectionEvents", "checkIns"
+        "formatVersion", "appVersion", "regimen", "regimens", "injectionEvents", "checkIns", "stash"
     ]
     private static let regimenKeys: Set<String> = [
         "id", "ester", "doseMilligramsOfEster", "route", "intervalHours", "effectiveFrom",
@@ -84,9 +84,55 @@ nonisolated struct DataImportValidator: Sendable {
             || export.injectionEvents.contains { $0.injectionSide != nil }) else {
             throw DataImportError.invalidValue
         }
+        try validateStash(export: export, version: version, root: root)
         try validateObjectArrays(root)
         try validateDomain(export)
         return export
+    }
+
+    private func validateStash(export: DataExport, version: Int, root: [String: Any]) throws {
+        guard (version >= 5 && export.stash != nil) || (version < 5 && !root.keys.contains("stash")) else {
+            throw DataImportError.invalidValue
+        }
+        if let stash = export.stash {
+            do { try stash.validate() } catch { throw DataImportError.invalidValue }
+            guard let object = root["stash"] as? [String: Any] else { throw DataImportError.invalidJSON }
+            try validateStashObject(object)
+        }
+    }
+
+    private func validateStashObject(_ stash: [String: Any]) throws {
+        try rejectUnknownKeys(in: stash,
+                              allowed: ["lots", "bindings", "intakes", "reconciliationFloor", "resetAt", "preferences"])
+        guard let preferences = stash["preferences"] as? [String: Any] else { throw DataImportError.invalidJSON }
+        try rejectUnknownKeys(in: preferences,
+                              allowed: ["notificationsEnabled", "depletionLead", "expiryWarningsEnabled", "expiryLead"])
+        for name in ["depletionLead", "expiryLead"] {
+            guard let lead = preferences[name] as? [String: Any] else { throw DataImportError.invalidJSON }
+            try rejectUnknownKeys(in: lead, allowed: ["value", "unit"])
+        }
+        for (collection, keys) in [
+            ("lots", Set(["id", "product", "name", "addedAt", "openingQuantity", "concentration", "quantityUnit",
+                           "expiresAt", "expiryTimeZone", "permitsFractionalUnits", "removedAt", "resetBoundary"])),
+            ("bindings", Set(["id", "predecessorID", "configuration", "regimenID", "activatedAt", "closedAt",
+                                "reconciledThrough"])),
+            ("intakes", Set(["id", "regimenID", "eventAliases", "scheduledAt", "administeredAt", "product",
+                             "milligrams", "isActive", "lastAdjustment", "resetBoundary",
+                             "supersededByGenerationID", "settledQuantity"]))
+        ] {
+            let maximum = collection == "intakes" ? 100_000 : Self.maximumRecordsPerCollection
+            guard let values = stash[collection] as? [[String: Any]],
+                  values.count <= maximum else { throw DataImportError.tooManyRecords }
+            for value in values {
+                try rejectUnknownKeys(in: value, allowed: keys)
+                if let product = value["product"] as? [String: Any] {
+                    try rejectUnknownKeys(in: product, allowed: ["form", "formulation"])
+                }
+                if let adjustment = value["lastAdjustment"] {
+                    try validateEventObject(["adjustment": adjustment])
+                }
+            }
+        }
     }
 
     private func validateObjectArrays(_ root: [String: Any]) throws {
@@ -205,7 +251,7 @@ nonisolated struct DataImporter: Sendable {
         try await repository.replaceTrackingData(
             regimens: export.regimens,
             injectionEvents: export.injectionEvents,
-            checkIns: export.checkIns
+            checkIns: export.checkIns, stash: export.stash, at: Date()
         )
     }
 }

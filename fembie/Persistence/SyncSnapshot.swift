@@ -6,6 +6,9 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
     var records: [String: Data] = [:]
 
     mutating func insert<T: Encodable>(_ value: T, key: String) throws {
+        if value is StashLot || value is StashIntake || value is StashScheduleBinding || value is StashSyncMetadata {
+            version = max(version, 4)
+        }
         if let regimen = value as? Regimen { version = max(version, regimen.requiredSyncVersion) }
         if let event = value as? InjectionEvent, event.injectionSide != nil { version = max(version, 3) }
         let encoder = JSONEncoder()
@@ -20,48 +23,62 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
     }
 
     func validate() throws {
-        guard (1...3).contains(version) else { throw SyncError.unsupportedVersion }
-        let decoder = JSONDecoder()
-        for (key, data) in records {
-            switch key.split(separator: "/").first {
-            case "regimen":
-                let value = try decoder.decode(Regimen.self, from: data)
-                guard key == "regimen/\(value.id)" else { throw SyncError.invalidData }
-                try value.validate()
-                try validateSubstanceVersion(value)
-            case "event":
-                let value = try decoder.decode(InjectionEvent.self, from: data)
-                guard key == "event/\(value.id)" else { throw SyncError.invalidData }
-                try value.validate()
-                try validateEventVersion(value)
-            case "checkIn":
-                let value = try decoder.decode(CheckIn.self, from: data)
-                guard key == "checkIn/\(value.id)" else { throw SyncError.invalidData }
-                try value.validate()
-            case "lab":
-                let value = try decoder.decode(LabResult.self, from: data)
-                guard key == "lab/\(value.id)" else { throw SyncError.invalidData }
-                try value.validate()
-            case "preference":
-                switch key {
-                case "preference/levelsNotificationPreferences":
-                    _ = try decoder.decode(LevelsNotificationPreferences.self, from: data)
-                case "preference/regimenNotificationPreferences":
-                    _ = try decoder.decode(RegimenNotificationPreferences.self, from: data)
-                case "preference/checkInReminderPreferences":
-                    let value = try decoder.decode(CheckInReminderPreferences.self, from: data)
-                    guard (0...23).contains(value.hour), (0...59).contains(value.minute) else {
-                        throw SyncError.invalidData
-                    }
-                case "preference/useLatestE2ResultForLevelsCalibration":
-                    _ = try decoder.decode(Bool.self, from: data)
-                default: throw SyncError.invalidData
-                }
-            default: throw SyncError.invalidData
-            }
-        }
+        guard (1...4).contains(version) else { throw SyncError.unsupportedVersion }
+        for (key, data) in records { try validateRecord(key: key, data: data) }
+        _ = try stashState()
         try validateSideOwners()
         try validateSideEventCopies()
+    }
+
+    private func validateRecord(key: String, data: Data) throws {
+        if key.hasPrefix("stash") {
+            guard version >= 4 else { throw SyncError.unsupportedVersion }
+            try validateStashRecord(key: key, data: data)
+            return
+        }
+        let decoder = JSONDecoder()
+        switch key.split(separator: "/").first {
+        case "regimen":
+            let value = try decoder.decode(Regimen.self, from: data)
+            try validateIdentity(value.id, key: key, prefix: "regimen/")
+            try value.validate()
+            try validateSubstanceVersion(value)
+        case "event":
+            let value = try decoder.decode(InjectionEvent.self, from: data)
+            try validateIdentity(value.id, key: key, prefix: "event/")
+            try value.validate()
+            try validateEventVersion(value)
+        case "checkIn":
+            let value = try decoder.decode(CheckIn.self, from: data)
+            try validateIdentity(value.id, key: key, prefix: "checkIn/")
+            try value.validate()
+        case "lab":
+            let value = try decoder.decode(LabResult.self, from: data)
+            try validateIdentity(value.id, key: key, prefix: "lab/")
+            try value.validate()
+        case "preference": try validatePreference(key: key, data: data)
+        default: throw SyncError.invalidData
+        }
+    }
+
+    private func validateIdentity(_ id: UUID, key: String, prefix: String) throws {
+        guard key == prefix + id.uuidString else { throw SyncError.invalidData }
+    }
+
+    private func validatePreference(key: String, data: Data) throws {
+        let decoder = JSONDecoder()
+        switch key {
+        case "preference/levelsNotificationPreferences":
+            _ = try decoder.decode(LevelsNotificationPreferences.self, from: data)
+        case "preference/regimenNotificationPreferences":
+            _ = try decoder.decode(RegimenNotificationPreferences.self, from: data)
+        case "preference/checkInReminderPreferences":
+            let value = try decoder.decode(CheckInReminderPreferences.self, from: data)
+            guard (0...23).contains(value.hour), (0...59).contains(value.minute) else { throw SyncError.invalidData }
+        case "preference/useLatestE2ResultForLevelsCalibration":
+            _ = try decoder.decode(Bool.self, from: data)
+        default: throw SyncError.invalidData
+        }
     }
 
     private func validateEventVersion(_ event: InjectionEvent) throws {
@@ -125,7 +142,7 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
     /// Independent edits are combined. If both devices changed the same record,
     /// the already-uploaded version wins, including deletions.
     static func merge(local: Self, remote: Self, baseline: Self) throws -> Self {
-        guard [local.version, remote.version, baseline.version].allSatisfy({ (1...3).contains($0) }) else {
+        guard [local.version, remote.version, baseline.version].allSatisfy({ (1...4).contains($0) }) else {
             throw SyncError.unsupportedVersion
         }
         try local.validateSideMetadataVersion()
@@ -143,8 +160,12 @@ nonisolated struct SyncSnapshot: Codable, Equatable, Sendable {
                 result.records[key] = local.records[key]
             }
         }
+        try result.mergeStashFrontiers(local: local, remote: remote, baseline: baseline)
+        try result.mergeStashOccurrences(remote: remote, baseline: baseline)
         try result.reconcileSideEventCopies()
+        try result.reconcileStashEventCopies()
         try result.validateSideMetadataVersion()
+        _ = try result.stashState()
         return result
     }
 }

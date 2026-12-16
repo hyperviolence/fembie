@@ -13,6 +13,7 @@ struct LevelsView: View {
     var body: some View {
         NavigationStack {
             List {
+                StashWarningBanner()
                 if !regimenModel.regimens.isEmpty {
                     Section {
                         Picker("Mode", selection: $showWellbeing) {
