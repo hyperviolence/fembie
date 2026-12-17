@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct FembieApp: App {
+    @State private var stashModel: StashViewModel
     @State private var regimenModel: RegimenViewModel
     @State private var checkInModel: CheckInViewModel
     @State private var labResultsModel: LabResultsViewModel
@@ -16,6 +17,7 @@ struct FembieApp: App {
 
     init() {
         let repository = FileTrackingRepository()
+        _stashModel = State(initialValue: StashViewModel(repository: repository))
         _cloudSync = State(initialValue: ICloudSyncViewModel(repository: repository))
         let navigation = NotificationNavigationModel()
         _navigation = State(initialValue: navigation)
@@ -30,6 +32,10 @@ struct FembieApp: App {
         WindowGroup {
             ContentView(navigation: navigation)
                 .environment(regimenModel)
+                .environment(stashModel)
+                .modifier(StashRefreshModifier(regimenModel: regimenModel, stashModel: stashModel,
+                                              cloudRevision: cloudSync.revision,
+                                              importRevision: dataExportModel.importRevision))
                 .environment(checkInModel)
                 .environment(labResultsModel)
                 .environment(dataExportModel)

@@ -76,7 +76,7 @@ extension BackupTimestampRoundTripTests {
         let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
         let records = try #require(object["checkIns"] as? [[String: Any]])
         let number = try #require(records.first?["recordedAt"] as? NSNumber)
-        #expect(object["formatVersion"] as? Int == 4)
+        #expect(object["formatVersion"] as? Int == 5)
         #expect(number.doubleValue == date.timeIntervalSinceReferenceDate)
         let restored = try DataImportValidator().decodeAndValidate(data)
         #expect(restored.checkIns.first?.recordedAt == date)

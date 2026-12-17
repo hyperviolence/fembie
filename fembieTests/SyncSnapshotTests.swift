@@ -32,7 +32,7 @@ struct SyncSnapshotTests {
 
     @Test func rejectsFutureVersions() {
         #expect(throws: (any Error).self) {
-            try SyncSnapshot.merge(local: .init(), remote: .init(version: 4), baseline: .init())
+            try SyncSnapshot.merge(local: .init(), remote: .init(version: 5), baseline: .init())
         }
     }
 

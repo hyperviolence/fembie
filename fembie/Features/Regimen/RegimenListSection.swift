@@ -66,6 +66,7 @@ private struct RegimenListRow: View {
                 Text("\(regimen.doseMilligramsOfEster.formatted(.number.precision(.fractionLength(0...2)))) mg every \((regimen.intervalHours / 24).formatted(.number.precision(.fractionLength(0...2)))) days")
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                StashCoverageLabel(regimen: regimen)
                 Text(dateRange)
                     .font(.caption)
                     .foregroundStyle(.secondary)

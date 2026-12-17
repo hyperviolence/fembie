@@ -33,6 +33,11 @@ available. Availability depends on release status and your region.
 - Optionally track Left/Right injection sides for each estradiol injection regimen.
   Suggestions alternate after explicitly recorded administrations; skipped or assumed
   doses do not advance rotation, and recorded sides can be corrected.
+- Track remaining estradiol injection or gel stock and oral progesterone in Stash,
+  with shared estimated regimen coverage, best-before dates, and optional low-stock
+  and expiry reminders. Enter the amount remaining now: only the next intake after
+  addition begins consuming it, whether manually recorded or assumed taken.
+  Skipped doses consume nothing. Oral estradiol inventory is not supported.
 - Store tracking data locally on your device.
 
 Level predictions are mathematical estimates, not blood test measurements.
@@ -168,7 +173,7 @@ the new check.
 
 ## Project structure
 
-- `fembie/Features`: Levels, Regimen, Wellbeing, Labs, and Settings screens and logic.
+- `fembie/Features`: Levels, Regimen, Stash, Wellbeing, Labs, and Settings screens and logic.
 - `fembie/Domain`: regimen, injection, check-in, and lab-result data types.
 - `fembie/Persistence`: local storage and repository interfaces.
 - `fembie/Services`: injection scheduling and local notifications.
@@ -177,14 +182,15 @@ the new check.
 
 ## Backup timestamp precision
 
-New JSON exports use **format version 4**, including optional injection-side metadata. Every date is a JSON number containing
+New JSON exports use **format version 5**, including Stash stock, usage, reconciliation
+boundaries, reminder preferences, and optional injection-side metadata. Every date is a JSON number containing
 seconds since **2001-01-01 00:00:00 UTC** (Foundation's reference epoch), preserving
 the exact `Date` value used by local storage and scheduling. These are not Unix
 seconds. This avoids dropping fractional recurrence times when restoring a backup.
-Older app versions reject version 4; update fembie before restoring a new backup.
+Older app versions reject version 5; update fembie before restoring a new backup.
 
 The importer still reads version 1 and 2 backups with their original ISO 8601 date
-strings, and version 3 backups with numeric reference-epoch dates, including legacy
+strings, and version 3 and 4 backups with numeric reference-epoch dates, including legacy
 estradiol and progesterone records. Missing injection sides remain unknown and side
 tracking starts disabled. It rejects a backup
 whose saved recurring dates cannot be extended consistently before replacing local
@@ -196,6 +202,28 @@ recorded sides require sync version 3. This compatibility fence remains after di
 tracking, deleting doses or regimens, importing older backups, and resetting regimen
 data. Update every syncing device before using injection-side tracking; older clients
 reject these snapshots instead of removing fields they do not understand.
+
+Stash requires sync version 4. Update every syncing device before using Stash;
+its compatibility fence remains after removing stock or resetting Stash. Restoring
+a version 1–4 backup preserves existing Stash stock and settled usage and starts a
+new reconciliation boundary, so restored elapsed schedules do not consume it again.
+A version 5 backup includes Stash explicitly, including when empty, and replaces it
+on restore. Resetting regimens preserves stock and settled usage; the separately
+confirmed Stash reset clears stock and its usage history.
+
+Stash estimates combine matching overlapping regimens against one pool and allocate
+the earliest-expiring usable stock first. Injection concentrations use mg/mL and mL;
+gel uses mg/mL with mL or mg/g with g, without an assumed density conversion. Oral
+progesterone uses mg per whole capsule and a whole capsule count. The selected
+best-before day is usable through its end in the time zone recorded when added.
+Historical shortages remain recorded when later stock is added. Correct remaining
+stock by removing a lot and adding its current amount as a new lot.
+
+Low-stock and expiry signals remain visible in the app without notification
+permission. Optional reminders share the system's notification queue with dose,
+check-in, and Levels reminders; open fembie regularly to refresh them. Lead times
+support days, weeks, and calendar months. Background refresh or delivery is not
+guaranteed.
 
 
 ## Documentation

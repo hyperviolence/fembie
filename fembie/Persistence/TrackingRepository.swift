@@ -2,6 +2,15 @@ import Foundation
 
 /// An asynchronous storage boundary that can be implemented by an actor.
 nonisolated protocol TrackingRepository: Sendable {
+    func exportTrackingData(appVersion: String?, now: Date) async throws -> DataExport
+    func stashState() async throws -> StashState
+    func reconcileStash(now: Date) async throws -> StashState
+    func saveStashLot(_ lot: StashLot) async throws
+    func removeStashLot(id: UUID, at date: Date) async throws
+    func resetStash(at date: Date) async throws
+    func saveStashPreferences(_ preferences: StashPreferences) async throws
+    func replaceTrackingData(regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn],
+                             stash: StashState?, at date: Date) async throws
     func regimens() async throws -> [Regimen]
     func injectionEvents() async throws -> [InjectionEvent]
     func checkIns() async throws -> [CheckIn]

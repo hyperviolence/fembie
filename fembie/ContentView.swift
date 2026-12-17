@@ -10,6 +10,9 @@ struct ContentView: View {
             Tab("Levels", systemImage: "chart.xyaxis.line", value: .levels) {
                 LevelsView()
             }
+            Tab("Stash", systemImage: "pills", value: .stash) {
+                StashView()
+            }
             Tab("Wellbeing", systemImage: "heart", value: .wellbeing) {
                 CheckInView()
             }
@@ -24,6 +27,7 @@ struct ContentView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .environment(navigation)
         .fullScreenCover(isPresented: $isPresentingTutorial) {
             TutorialView {
                 hasCompletedTutorial = true
@@ -43,6 +47,7 @@ struct ContentView_Previews: PreviewProvider {
         )
         return ContentView(navigation: NotificationNavigationModel())
             .environment(RegimenViewModel(repository: repository))
+            .environment(StashViewModel(repository: repository))
             .environment(CheckInViewModel(repository: repository))
             .environment(LabResultsViewModel(repository: repository))
             .environment(DataExportViewModel(repository: repository))

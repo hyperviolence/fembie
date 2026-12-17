@@ -23,14 +23,14 @@ struct InjectionSidePersistenceTests {
         #expect(try await restarted.injectionEvents().first?.injectionSide == .right)
         let backup = try await DataExporter(repository: restarted).makeFile()
         let decoded = try DataImportValidator().decodeAndValidate(backup.data)
-        #expect(decoded.formatVersion == 4)
+        #expect(decoded.formatVersion == 5)
         #expect(decoded.regimens.first?.firstInjectionSide == .right)
         #expect(decoded.regimens.first?.effectiveFrom == value.effectiveFrom)
         #expect(decoded.regimens.first?.injectionEvents.first?.adjustment == value.injectionEvents[0].adjustment)
         let destination = FileTrackingRepository(baseURL: restoredDirectory)
         try await DataImporter(repository: destination).importData(backup.data)
         #expect(try await destination.regimens().first?.injectionEvents.first?.id == value.injectionEvents[0].id)
-        #expect(try await destination.syncSnapshot().version == 3)
+        #expect(try await destination.syncSnapshot().version == 4)
     }
 
     @Test(arguments: [1, 2, 3])

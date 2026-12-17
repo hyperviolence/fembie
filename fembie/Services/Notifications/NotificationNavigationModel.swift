@@ -3,6 +3,7 @@ import Observation
 import UserNotifications
 
 nonisolated enum AppTab: Hashable, Sendable {
+    case stash
     case levels
     case wellbeing
     case labs
@@ -10,6 +11,7 @@ nonisolated enum AppTab: Hashable, Sendable {
     case settings
 
     static func notificationDestination(for identifier: String) -> AppTab? {
+        if identifier.hasPrefix(StashWarning.identifierPrefix) { return .stash }
         if identifier.hasPrefix(LevelNotificationEvent.identifierPrefix) {
             return .levels
         }

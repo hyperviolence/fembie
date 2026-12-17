@@ -3,28 +3,30 @@ import Foundation
 import UniformTypeIdentifiers
 
 nonisolated struct DataExport: Codable, Sendable {
-    static let currentFormatVersion = 4
+    static let currentFormatVersion = 5
 
     let formatVersion: Int
     let appVersion: String?
     let regimens: [Regimen]
     let injectionEvents: [InjectionEvent]
     let checkIns: [CheckIn]
+    let stash: StashState?
 
     init(formatVersion: Int = Self.currentFormatVersion, appVersion: String? = nil,
-         regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn]) {
+         regimens: [Regimen], injectionEvents: [InjectionEvent], checkIns: [CheckIn], stash: StashState? = nil) {
         let hasSides = regimens.contains(where: \.hasInjectionSideMetadata)
             || injectionEvents.contains { $0.injectionSide != nil }
-        self.formatVersion = hasSides ? max(4, formatVersion)
+        self.formatVersion = stash != nil ? max(5, formatVersion) : hasSides ? max(4, formatVersion)
             : (regimens.contains { $0.treatment == .progesterone } ? max(2, formatVersion) : formatVersion)
         self.appVersion = appVersion
         self.regimens = regimens
         self.injectionEvents = injectionEvents
         self.checkIns = checkIns
+        self.stash = self.formatVersion >= 5 ? (stash ?? StashState()) : nil
     }
 
     private enum CodingKeys: String, CodingKey {
-        case formatVersion, appVersion, regimen, regimens, injectionEvents, checkIns
+        case formatVersion, appVersion, regimen, regimens, injectionEvents, checkIns, stash
     }
 
     init(from decoder: any Decoder) throws {
@@ -41,6 +43,7 @@ nonisolated struct DataExport: Codable, Sendable {
         }
         injectionEvents = try container.decode([InjectionEvent].self, forKey: .injectionEvents)
         checkIns = try container.decode([CheckIn].self, forKey: .checkIns)
+        stash = try container.decodeIfPresent(StashState.self, forKey: .stash)
     }
 
     func encode(to encoder: any Encoder) throws {
@@ -55,6 +58,7 @@ nonisolated struct DataExport: Codable, Sendable {
         try container.encode(compatibleRegimens, forKey: .regimens)
         try container.encode(injectionEvents, forKey: .injectionEvents)
         try container.encode(checkIns, forKey: .checkIns)
+        try container.encodeIfPresent(stash, forKey: .stash)
     }
 }
 
@@ -78,22 +82,15 @@ nonisolated struct DataExporter: Sendable {
 
     func makeFile(exportedAt: Date = Date(), calendar: Calendar = .current,
                   appVersion: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) async throws -> DataExportFile {
-        async let regimens = repository.regimens()
-        async let injectionEvents = repository.injectionEvents()
-        async let checkIns = repository.checkIns()
-
-        let export = try await DataExport(
-            appVersion: appVersion,
-            regimens: regimens,
-            injectionEvents: injectionEvents,
-            checkIns: checkIns
-        )
+        let export = try await repository.exportTrackingData(appVersion: appVersion, now: exportedAt)
         let encoder = JSONEncoder()
         // Reference-epoch seconds preserve the exact Date Double, unlike ISO strings.
         encoder.dateEncodingStrategy = .deferredToDate
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
-        return try DataExportFile(
-            data: encoder.encode(export),
+        let data = try encoder.encode(export)
+        guard data.count <= DataImportValidator.maximumFileSize else { throw DataImportError.fileTooLarge }
+        return DataExportFile(
+            data: data,
             fileName: Self.fileName(for: exportedAt, calendar: calendar)
         )
     }
