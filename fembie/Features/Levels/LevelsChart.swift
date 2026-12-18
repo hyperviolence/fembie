@@ -9,7 +9,7 @@ struct LevelsChart: View {
     var showWellbeing = false
     var wellbeing: [CheckIn] = []
     var wellbeingFilter = WellbeingChartFilter()
-    var isScrollable = false
+    var viewport: LevelsChartViewport?
     var selectedPoint: PredictionPoint? = nil
     var selectedDate: Binding<Date?>? = nil
 
@@ -109,12 +109,14 @@ struct LevelsChart: View {
             .modifier(LevelsChartWellbeingModifier(isEnabled: showWellbeing, checkIns: wellbeing,
                                                     filter: wellbeingFilter))
             .chartYAxisLabel(showsRateOfChange ? "pg/mL/hour" : "pg/mL")
-            .modifier(LevelsChartScrollingModifier(isEnabled: isScrollable, now: now))
+            .modifier(LevelsChartScrollingModifier(viewport: viewport))
             .modifier(LevelsChartSelectionModifier(selection: selectedDate))
             .frame(minHeight: 220)
             .accessibilityLabel(showsRateOfChange ? "Estimated estradiol rate of change"
                                  : "Estimated estradiol levels")
-            .accessibilityValue("Past fourteen days and next fourteen days. Dashed line shows projected levels.")
+            .accessibilityValue(viewport == nil
+                ? "Past fourteen days and next fourteen days. Dashed line shows projected levels."
+                : "Pinch to zoom or use the zoom controls. Dashed line shows projected levels.")
             if showWellbeing {
                 LevelsWellbeingLegend(kind: showsRateOfChange ? .estradiolRateOfChange : .estradiol,
                                       customSeries: CustomWellbeingChartSeries.make(from: wellbeing),
