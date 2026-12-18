@@ -1,4 +1,5 @@
 import SwiftUI
+import EstradiolPK
 
 struct LevelsChartDetailView: View {
     @Environment(CheckInViewModel.self) private var checkInModel
@@ -7,6 +8,7 @@ struct LevelsChartDetailView: View {
     let kind: LevelsChartKind
     @State private var model = LevelsViewModel()
     @State private var selectedDate: Date?
+    @State private var viewport: LevelsChartViewport
     @State private var wellbeingFilter = WellbeingChartFilter()
     @State private var mapsWellbeing: Bool
 
@@ -15,6 +17,7 @@ struct LevelsChartDetailView: View {
         self.now = now
         self.kind = kind
         _mapsWellbeing = State(initialValue: showWellbeing)
+        _viewport = State(initialValue: LevelsChartViewport(now: now))
     }
 
     var body: some View {
@@ -24,15 +27,16 @@ struct LevelsChartDetailView: View {
                     if kind == .progesterone {
                         ProgesteroneLevelsChart(points: model.renderedProgesteronePoints, now: now,
                             showWellbeing: mapsWellbeing, wellbeing: checkInModel.checkIns,
-                            wellbeingFilter: wellbeingFilter, isScrollable: true,
+                            wellbeingFilter: wellbeingFilter, viewport: viewport,
                             selectedPoint: model.selectedProgesterone, selectedDate: $selectedDate)
                     } else {
                         LevelsChart(points: model.renderedPoints, now: now,
                             showsRateOfChange: kind == .estradiolRateOfChange,
                             showWellbeing: mapsWellbeing, wellbeing: checkInModel.checkIns,
-                            wellbeingFilter: wellbeingFilter, isScrollable: true,
+                            wellbeingFilter: wellbeingFilter, viewport: viewport,
                             selectedPoint: model.selectedPoint, selectedDate: $selectedDate)
                     }
+                    LevelsChartZoomControls(viewport: viewport)
                     LevelsWellbeingMappingControl(isEnabled: $mapsWellbeing)
                     if mapsWellbeing {
                         WellbeingMarkerFilterMenu(filter: $wellbeingFilter,
@@ -43,7 +47,10 @@ struct LevelsChartDetailView: View {
                     } else if let calibrationMessage = model.calibrationMessage {
                         Text(calibrationMessage).font(.caption).foregroundStyle(.secondary)
                     }
-                    Text("Swipe horizontally to explore from the start of the regimen through the next 90 days.")
+                    Text("""
+                    Pinch to zoom the time scale, or use the zoom buttons. \
+                    Swipe horizontally to explore the estimate.
+                    """)
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else if model.isLoading {
@@ -59,8 +66,15 @@ struct LevelsChartDetailView: View {
         }
         .navigationTitle(kind.title)
         .navigationBarTitleDisplayMode(.inline)
-        .task(id: input) { await model.refresh(input: kind.input(from: input), now: now, horizon: .detail) }
+        .task(id: input) {
+            await model.refresh(input: kind.input(from: input), now: now, horizon: .detail)
+            guard !Task.isCancelled else { return }
+            let dates = kind == .progesterone
+                ? model.renderedProgesteronePoints.map(\.timestamp) : model.renderedPoints.map(\.timestamp)
+            viewport.configure(dates: dates, now: viewport.referenceDate)
+        }
         .task { await checkInModel.loadCheckIns() }
         .onChange(of: selectedDate) { _, value in model.selectPoint(nearestTo: value) }
+        .onChange(of: now) { _, value in viewport.updateNow(value) }
     }
 }

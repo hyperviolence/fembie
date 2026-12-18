@@ -7,7 +7,7 @@ struct ProgesteroneLevelsChart: View {
     var showWellbeing = false
     var wellbeing: [CheckIn] = []
     var wellbeingFilter = WellbeingChartFilter()
-    var isScrollable = false
+    var viewport: LevelsChartViewport?
     var selectedPoint: ProgesteronePoint?
     var selectedDate: Binding<Date?>?
     @Environment(\.colorScheme) private var colorScheme
@@ -46,7 +46,7 @@ struct ProgesteroneLevelsChart: View {
             .chartYAxisLabel("ng/mL")
             .modifier(LevelsChartWellbeingModifier(isEnabled: showWellbeing, checkIns: wellbeing,
                                                   filter: wellbeingFilter))
-            .modifier(LevelsChartScrollingModifier(isEnabled: isScrollable, now: now))
+            .modifier(LevelsChartScrollingModifier(viewport: viewport))
             .modifier(LevelsChartSelectionModifier(selection: selectedDate))
             .frame(minHeight: 220)
             .accessibilityLabel("Estimated progesterone levels in ng/mL")
