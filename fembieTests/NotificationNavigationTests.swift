@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import UserNotifications
 @testable import fembie
@@ -30,8 +31,11 @@ struct NotificationNavigationTests {
     }
 
     @MainActor
-    @Test func defaultNotificationResponseHopsToMainActorAndCompletes() async {
-        let model = NotificationNavigationModel()
+    @Test func defaultNotificationResponseHopsToMainActorAndCompletes() async throws {
+        let suite = "NotificationNavigationTests-\(UUID())"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = NotificationNavigationModel(defaults: defaults)
         let delegate = NotificationCenterDelegate(navigation: model)
 
         await confirmation("Completion handler called") { completion in

@@ -7,26 +7,23 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $navigation.selectedTab) {
-            Tab("Levels", systemImage: "chart.xyaxis.line", value: .levels) {
-                LevelsView()
-            }
-            Tab("Stash", systemImage: "pills", value: .stash) {
-                StashView()
-            }
-            Tab("Wellbeing", systemImage: "heart", value: .wellbeing) {
-                CheckInView()
-            }
-            Tab("Labs", systemImage: "testtube.2", value: .labs) {
-                LabResultsView()
-            }
-            Tab("Regimen", systemImage: "calendar", value: .regimen) {
-                RegimenView()
-            }
-            Tab("Settings", systemImage: "gearshape", value: .settings) {
-                SettingsView(isPresentingTutorial: $isPresentingTutorial)
+            ForEach(navigation.visibleTabs) { tab in
+                Tab(value: tab) {
+                    screen(for: tab)
+                } label: {
+                    Label { Text(tab.title) } icon: { Image(systemName: tab.symbol) }
+                }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        .sheet(item: $navigation.presentedTab) { tab in
+            screen(for: tab)
+                .safeAreaInset(edge: .bottom) {
+                    Button("Done") { navigation.presentedTab = nil }
+                        .buttonStyle(.borderedProminent)
+                        .padding()
+                }
+        }
         .environment(navigation)
         .fullScreenCover(isPresented: $isPresentingTutorial) {
             TutorialView {
@@ -36,6 +33,18 @@ struct ContentView: View {
         }
         .onAppear {
             isPresentingTutorial = !hasCompletedTutorial
+        }
+    }
+
+    @ViewBuilder
+    private func screen(for tab: AppTab) -> some View {
+        switch tab {
+        case .levels: LevelsView()
+        case .stash: StashView()
+        case .wellbeing: CheckInView()
+        case .labs: LabResultsView()
+        case .regimen: RegimenView()
+        case .settings: SettingsView(isPresentingTutorial: $isPresentingTutorial)
         }
     }
 }

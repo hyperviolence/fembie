@@ -8,7 +8,7 @@ struct StashWarningBanner: View {
         if !model.currentWarnings.isEmpty {
             Section {
                 Button {
-                    navigation.selectedTab = .stash
+                    navigation.open(.stash)
                 } label: {
                     HStack {
                         Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red)

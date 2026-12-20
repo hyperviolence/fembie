@@ -2,37 +2,51 @@ import Foundation
 import Observation
 import UserNotifications
 
-nonisolated enum AppTab: Hashable, Sendable {
-    case stash
-    case levels
-    case wellbeing
-    case labs
-    case regimen
-    case settings
-
-    static func notificationDestination(for identifier: String) -> AppTab? {
-        if identifier.hasPrefix(StashWarning.identifierPrefix) { return .stash }
-        if identifier.hasPrefix(LevelNotificationEvent.identifierPrefix) {
-            return .levels
-        }
-        if identifier == CheckInReminderScheduler.identifier {
-            return .wellbeing
-        }
-        if identifier.hasPrefix(RegimenNotificationEvent.identifierPrefix) {
-            return .regimen
-        }
-        return nil
-    }
-}
-
 @MainActor
 @Observable
 final class NotificationNavigationModel {
-    var selectedTab: AppTab = .levels
+    private let defaults: UserDefaults
+    private static let hiddenTabsKey = "hiddenTabs"
+    private(set) var hiddenTabs: Set<AppTab>
+    var selectedTab: AppTab
+    var presentedTab: AppTab?
+
+    var visibleTabs: [AppTab] {
+        AppTab.allCases.filter { !hiddenTabs.contains($0) }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        let stored = defaults.stringArray(forKey: Self.hiddenTabsKey) ?? []
+        let hidden = Set(stored.compactMap(AppTab.init(rawValue:))).subtracting([.settings])
+        hiddenTabs = hidden
+        selectedTab = AppTab.allCases.first { !hidden.contains($0) } ?? .settings
+    }
+
+    func setVisible(_ visible: Bool, for tab: AppTab) {
+        guard tab != .settings else { return }
+        if visible {
+            hiddenTabs.remove(tab)
+            if presentedTab == tab { presentedTab = nil }
+        } else {
+            if selectedTab == tab { selectedTab = .settings }
+            hiddenTabs.insert(tab)
+        }
+        defaults.set(hiddenTabs.map(\.rawValue).sorted(), forKey: Self.hiddenTabsKey)
+    }
+
+    func open(_ tab: AppTab) {
+        if hiddenTabs.contains(tab) {
+            presentedTab = tab
+        } else {
+            presentedTab = nil
+            selectedTab = tab
+        }
+    }
 
     func openNotification(identifier: String) {
         guard let destination = AppTab.notificationDestination(for: identifier) else { return }
-        selectedTab = destination
+        open(destination)
     }
 }
 
