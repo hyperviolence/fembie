@@ -29,6 +29,35 @@ struct TabVisibilityTests {
         }
     }
 
+    @Test func customizationRestoresSettingsAfterTabBarRebuild() throws {
+        try withDefaults { defaults in
+            let model = NotificationNavigationModel(defaults: defaults)
+            model.selectedTab = .settings
+            model.isCustomizingTabs = true
+            model.setVisible(false, for: .stash)
+            model.selectedTab = .levels
+            model.setVisible(false, for: .labs)
+            model.isCustomizingTabs = false
+            model.finishCustomization()
+            #expect(model.selectedTab == .settings)
+            #expect(model.hiddenTabs == [.labs, .stash])
+        }
+    }
+
+    @Test func notificationDuringCustomizationOpensAfterDismissal() throws {
+        try withDefaults { defaults in
+            let model = NotificationNavigationModel(defaults: defaults)
+            model.isCustomizingTabs = true
+            model.setVisible(false, for: .wellbeing)
+            model.openNotification(identifier: CheckInReminderScheduler.identifier)
+            #expect(!model.isCustomizingTabs)
+            #expect(model.presentedTab == nil)
+            model.finishCustomization()
+            #expect(model.presentedTab == .wellbeing)
+            #expect(model.hiddenTabs == [.wellbeing])
+        }
+    }
+
     @Test func settingsAlwaysRemainsReachable() throws {
         try withDefaults { defaults in
             defaults.set(["settings", "removedTab"], forKey: "hiddenTabs")

@@ -16,6 +16,12 @@ struct ContentView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
+        // Recreate the tab container when crossing the system More threshold.
+        // Otherwise UIKit can display the first tab while SwiftUI still selects Settings.
+        .id(navigation.hiddenTabs.isEmpty)
+        .sheet(isPresented: $navigation.isCustomizingTabs, onDismiss: navigation.finishCustomization) {
+            TabVisibilityView()
+        }
         .sheet(item: $navigation.presentedTab) { tab in
             screen(for: tab)
                 .safeAreaInset(edge: .bottom) {

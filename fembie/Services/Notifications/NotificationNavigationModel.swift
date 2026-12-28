@@ -10,6 +10,8 @@ final class NotificationNavigationModel {
     private(set) var hiddenTabs: Set<AppTab>
     var selectedTab: AppTab
     var presentedTab: AppTab?
+    var isCustomizingTabs = false
+    private var pendingDestination: AppTab?
 
     var visibleTabs: [AppTab] {
         AppTab.allCases.filter { !hiddenTabs.contains($0) }
@@ -35,7 +37,18 @@ final class NotificationNavigationModel {
         defaults.set(hiddenTabs.map(\.rawValue).sorted(), forKey: Self.hiddenTabsKey)
     }
 
+    func finishCustomization() {
+        let destination = pendingDestination ?? .settings
+        pendingDestination = nil
+        open(destination)
+    }
+
     func open(_ tab: AppTab) {
+        if isCustomizingTabs {
+            pendingDestination = tab
+            isCustomizingTabs = false
+            return
+        }
         if hiddenTabs.contains(tab) {
             presentedTab = tab
         } else {

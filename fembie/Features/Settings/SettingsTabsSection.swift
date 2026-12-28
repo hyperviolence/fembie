@@ -5,24 +5,9 @@ struct SettingsTabsSection: View {
 
     var body: some View {
         Section {
-            NavigationLink {
-                Form {
-                    Section {
-                        ForEach(AppTab.allCases.filter { $0 != .settings }) { tab in
-                            Toggle(isOn: Binding(
-                                get: { !navigation.hiddenTabs.contains(tab) },
-                                set: { navigation.setVisible($0, for: tab) }
-                            )) {
-                                Label { Text(tab.title) } icon: { Image(systemName: tab.symbol) }
-                            }
-                        }
-                    } footer: {
-                        Text("Open hidden tabs from Settings. Settings always stays visible.")
-                    }
-                }
-                .navigationTitle("Customize tabs")
-            } label: {
-                Label("Customize tabs", systemImage: "slider.horizontal.3")
+            Button("Customize tabs", systemImage: "slider.horizontal.3") {
+                navigation.selectedTab = .settings
+                navigation.isCustomizingTabs = true
             }
         }
 
