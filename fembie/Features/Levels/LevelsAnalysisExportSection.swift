@@ -8,7 +8,7 @@ struct LevelsAnalysisExportSection: View {
     @State private var exportFile: DataExportFile?
     @State private var isExporting = false
     @State private var showExporter = false
-    @State private var showPrompt = false
+    @Binding var showPrompt: Bool
     @State private var errorMessage: String?
 
     var body: some View {
@@ -23,9 +23,6 @@ struct LevelsAnalysisExportSection: View {
             }
         } footer: {
             Text("Export estimated graph values and wellbeing check-ins as JSON for analysis.")
-        }
-        .sheet(isPresented: $showPrompt) {
-            LevelsAnalysisPromptView()
         }
         .fileExporter(isPresented: $showExporter, item: exportFile, contentTypes: [.json],
                       defaultFilename: exportFile?.fileName) { result in
