@@ -68,7 +68,7 @@ nonisolated struct LevelsAnalysisExport: Encodable {
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         encoder.dateEncodingStrategy = .custom { date, encoder in
             var container = encoder.singleValueContainer()
-            try container.encode(date.formatted(.iso8601.time(includingFractionalSeconds: true)))
+            try container.encode(date.ISO8601Format(.init(includingFractionalSeconds: true)))
         }
         return DataExportFile(data: try encoder.encode(self), fileName: "fembie-levels-analysis.json")
     }

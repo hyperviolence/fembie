@@ -7,11 +7,16 @@ struct LevelsAnalysisExportTests {
     @Test func encodesGraphSamplesAndWellbeingWithUnitsAndFractionalDates() throws {
         let now = Date(timeIntervalSince1970: 1_700_000_000.125)
         let metric = CustomWellbeingRating(id: UUID(), label: "Sleep", lowLabel: "Poor", highLabel: "Good", value: 7)
-        let checkIn = CheckIn(id: UUID(), recordedAt: now, mood: 3, libido: 4, energy: 5, customRatings: [metric])
+        let checkIn = CheckIn(id: UUID(), recordedAt: now.addingTimeInterval(-86_400),
+                              mood: 3, libido: 4, energy: 5, customRatings: [metric])
         let export = LevelsAnalysisExport(generatedAt: now, estradiolModel: "Model", calibration: "Applied",
             estradiol: [PredictionPoint(timestamp: now, estradiolPicogramsPerMilliliter: 120,
-                                        rateOfChangePicogramsPerMilliliterPerHour: -2)],
-            progesterone: [ProgesteronePoint(timestamp: now.addingTimeInterval(1), nanogramsPerMilliliter: 1.5)],
+                                        rateOfChangePicogramsPerMilliliterPerHour: -2),
+                        PredictionPoint(timestamp: now.addingTimeInterval(86_400),
+                                        estradiolPicogramsPerMilliliter: 121,
+                                        rateOfChangePicogramsPerMilliliterPerHour: 1)],
+            progesterone: [ProgesteronePoint(timestamp: now.addingTimeInterval(86_400), nanogramsPerMilliliter: 1.5),
+                           ProgesteronePoint(timestamp: now.addingTimeInterval(172_800), nanogramsPerMilliliter: 2)],
             wellbeing: [checkIn])
         let object = try #require(JSONSerialization.jsonObject(with: export.makeFile().data) as? [String: Any])
         #expect(object["estradiolUnit"] as? String == "pg/mL")
@@ -20,17 +25,23 @@ struct LevelsAnalysisExportTests {
         #expect(object["generatedAt"] as? String == "2023-11-14T22:13:20.125Z")
         let range = try #require(object["estradiolRange"] as? [String: String])
         #expect(range["start"] == "2023-11-14T22:13:20.125Z")
-        #expect(range["end"] == range["start"])
+        #expect(range["end"] == "2023-11-15T22:13:20.125Z")
+        let progesteroneRange = try #require(object["progesteroneRange"] as? [String: String])
+        #expect(progesteroneRange["start"] == "2023-11-15T22:13:20.125Z")
+        #expect(progesteroneRange["end"] == "2023-11-16T22:13:20.125Z")
+        #expect(object["forecastStartsAfter"] as? String == "2023-11-14T22:13:20.125Z")
         let estradiol = try #require((object["estradiol"] as? [[String: Any]])?.first)
+        #expect(estradiol["timestamp"] as? String == "2023-11-14T22:13:20.125Z")
         #expect(estradiol["level"] as? Double == 120)
         #expect(estradiol["rateOfChange"] as? Double == -2)
         let progesterone = try #require((object["progesterone"] as? [[String: Any]])?.first)
+        #expect(progesterone["timestamp"] as? String == "2023-11-15T22:13:20.125Z")
         #expect(progesterone["level"] as? Double == 1.5)
         let recorded = try #require((object["wellbeing"] as? [[String: Any]])?.first)
         let custom = try #require((recorded["customRatings"] as? [[String: Any]])?.first)
         #expect(custom["label"] as? String == "Sleep")
         #expect(custom["value"] as? Double == 7)
-        #expect(recorded["recordedAt"] as? String == "2023-11-14T22:13:20.125Z")
+        #expect(recorded["recordedAt"] as? String == "2023-11-13T22:13:20.125Z")
     }
 
     @Test func emptyAndSingleSubstanceRemainDistinct() throws {
