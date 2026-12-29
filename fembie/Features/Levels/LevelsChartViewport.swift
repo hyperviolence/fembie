@@ -5,6 +5,7 @@ import Observation
 @MainActor @Observable
 final class LevelsChartViewport {
     private(set) var domain: ClosedRange<Date>
+    private(set) var chartDomain: ClosedRange<Date>
     private(set) var leadingDate: Date
     private(set) var visibleDuration: TimeInterval
     private(set) var referenceDate: Date
@@ -24,6 +25,7 @@ final class LevelsChartViewport {
         referenceDate = reference
         let lower = reference.addingTimeInterval(-3.5 * Self.day)
         domain = lower...reference.addingTimeInterval(3.5 * Self.day)
+        chartDomain = lower...reference.addingTimeInterval(3.5 * Self.day)
         leadingDate = lower
         visibleDuration = 7 * Self.day
     }
@@ -45,6 +47,7 @@ final class LevelsChartViewport {
     func scroll(to date: Date) {
         guard date.timeIntervalSinceReferenceDate.isFinite else { return }
         leadingDate = clampedLeadingDate(date, duration: visibleDuration)
+        updateChartDomain()
     }
 
     /// Clock refreshes move the Now rule and Reset target without discarding the user's exploration.
@@ -87,6 +90,28 @@ final class LevelsChartViewport {
     private func setDuration(_ duration: TimeInterval, centeredAt center: Date) {
         visibleDuration = min(max(duration, minimumDuration), maximumDuration)
         leadingDate = clampedLeadingDate(center.addingTimeInterval(-visibleDuration / 2), duration: visibleDuration)
+        updateChartDomain()
+    }
+
+    /// Keep the scrollable plot bounded while retaining the full navigable data domain.
+    private func updateChartDomain() {
+        let chartSpan = chartDomain.upperBound.timeIntervalSince(chartDomain.lowerBound)
+        let fullSpan = domain.upperBound.timeIntervalSince(domain.lowerBound)
+        let desiredSpan = min(fullSpan, visibleDuration * 8)
+        let nearLeft = leadingDate < chartDomain.lowerBound.addingTimeInterval(visibleDuration)
+            && chartDomain.lowerBound > domain.lowerBound
+        let nearRight = trailingDate > chartDomain.upperBound.addingTimeInterval(-visibleDuration)
+            && chartDomain.upperBound < domain.upperBound
+        let outside = leadingDate < chartDomain.lowerBound || trailingDate > chartDomain.upperBound
+        let oversized = chartSpan > desiredSpan * 1.5
+        let undersized = chartSpan < min(fullSpan, visibleDuration * 4)
+        guard outside || nearLeft || nearRight || oversized || undersized
+                || chartDomain.lowerBound < domain.lowerBound
+                || chartDomain.upperBound > domain.upperBound else { return }
+        let center = leadingDate.addingTimeInterval(visibleDuration / 2)
+        let lower = min(max(center.addingTimeInterval(-desiredSpan / 2), domain.lowerBound),
+                        domain.upperBound.addingTimeInterval(-desiredSpan))
+        chartDomain = lower...lower.addingTimeInterval(desiredSpan)
     }
 
     private func clampedLeadingDate(_ date: Date, duration: TimeInterval) -> Date {
