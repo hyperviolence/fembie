@@ -9,6 +9,7 @@ struct LevelsView: View {
     @State private var model = LevelsViewModel()
     @State private var showWellbeing: Bool = false
     @State private var showModelInformation = false
+    @State private var showAnalysisPrompt = false
 
     var body: some View {
         NavigationStack {
@@ -38,6 +39,7 @@ struct LevelsView: View {
                     LevelsRateSection(model: model, showWellbeing: showWellbeing,
                                       checkIns: checkInModel.checkIns)
                 }
+                LevelsAnalysisExportSection(showPrompt: $showAnalysisPrompt)
                 LevelsNotificationSection()
                 Section {
                     Button("Model information", systemImage: "info.circle") {
@@ -55,6 +57,9 @@ struct LevelsView: View {
                     now: model.current?.timestamp ?? model.currentProgesterone?.timestamp ?? Date(),
                     kind: kind, showWellbeing: showWellbeing)
             }
+        }
+        .sheet(isPresented: $showAnalysisPrompt) {
+            LevelsAnalysisPromptView()
         }
         .sheet(isPresented: $showModelInformation) {
             LevelsModelInformationView(model: model)
