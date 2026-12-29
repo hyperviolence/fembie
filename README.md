@@ -1,19 +1,25 @@
 # fembie
 
-An open-source iPhone and iPad health app for the transfemme community.
-fembie helps you track estradiol and oral progesterone regimens, estimated levels, wellbeing,
-and lab results. The official app's core health features are free to use.
+An open-source iOS health monitoring app for the transfeminine community.
+fembie can help you track HRT regimens, estimated levels, wellbeing,
+and lab results. 
+
+The app is free to use.
 
 ## Download
 
-You can find fembie on the [App Store](https://apps.apple.com/search?term=fembie).
-This link opens App Store search; a direct listing link will replace it when
-available. Availability depends on release status and your region.
+You can find fembie on the [App Store](https://apps.apple.com/us/app/fembie/id6819794807).
+Availability depends on release status and your region.
+
+[<img width="498" height="167" alt="5a902db97f96951c82922874" src="https://github.com/user-attachments/assets/f5278891-5340-4113-b69c-8e6786cd545f" />](https://apps.apple.com/us/app/fembie/id6819794807)
+
 
 ## Features
 
 - Choose estradiol or oral micronized progesterone when adding regimens and
   individual doses; track scheduled, confirmed, skipped, or moved doses.
+- Record mood, libido, and energy check-ins and overlay each check-in at its recorded time on the
+  level charts.
 - Show experimental progesterone estimates in a separate Levels graph below estradiol,
   with its own ng/mL axis and optional Wellbeing mapping (white in dark appearance, black in light appearance).
   This is an approximation of an approximation, including unvalidated dose scaling,
@@ -22,8 +28,6 @@ available. Availability depends on release status and your region.
   estradiol enanthate, undecylate, and valerate intramuscular and subcutaneous
   models, plus a generic transdermal gel approximation
   using only the applied estradiol dose in mg.
-- Record mood, libido, and energy check-ins and overlay each check-in at its recorded time on the
-  level charts.
 - Save lab results and optionally calibrate estimates using an E2 result.
 - Receive dose reminders 30 minutes, 1 hour, 3 hours, or 1 day in advance.
 - Set an optional daily check-in reminder in Wellbeing.
@@ -39,8 +43,11 @@ available. Availability depends on release status and your region.
   addition begins consuming it, whether manually recorded or assumed taken.
   Skipped doses consume nothing. Oral estradiol inventory is not supported.
 - Store tracking data locally on your device.
+- Export the app's monitoring and regimen data in JSON in an LLM-friendly format,
+  with a pre-loaded prompt to ask an agent of your choice to find patterns and correlations
+  between the hormone levels and subjective wellbeing check-ins.
 
-Level predictions are mathematical estimates, not blood test measurements.
+**Level predictions are mathematical estimates, not blood test measurements.**
 
 ## Requirements
 
@@ -246,7 +253,7 @@ Distributed derivatives must remain under GPL v3 and provide their corresponding
 source to recipients. Private modifications and independent applications are
 not automatically subject to that requirement.
 
-The official app's core health features are free to use. This is our community
+The official app's features are free to use. This is our community
 access commitment, separate from the license: GPL permits others to charge for
 redistribution while preserving recipients' rights to use, modify, and share
 the software.
