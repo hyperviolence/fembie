@@ -38,6 +38,7 @@ struct LevelsView: View {
                     LevelsRateSection(model: model, showWellbeing: showWellbeing,
                                       checkIns: checkInModel.checkIns)
                 }
+                LevelsAnalysisExportSection()
                 LevelsNotificationSection()
                 Section {
                     Button("Model information", systemImage: "info.circle") {
