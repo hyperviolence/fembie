@@ -13,6 +13,47 @@ struct InjectionSideViewModelTests {
         return model
     }
 
+    @Test func recordingScheduledTimeReplacesMovedAndSkippedStatus() async throws {
+        var value = try fixture.regimen()
+        let scheduled = value.injectionEvents[1].scheduledAt
+        value.injectionEvents[1].adjustment = .moved(actualAt: scheduled.addingTimeInterval(3600))
+        let model = await model(value)
+        let id = value.injectionEvents[1].id
+        #expect(await model.setAdjustment(eventID: id, to: .confirmed, injectionSide: .right,
+                                          preserveConfirmationTime: false))
+        #expect(model.regimens.first?.injectionEvents[1].adjustment == .confirmed)
+        #expect(model.regimens.first?.injectionEvents[1].injectionSide == .right)
+        #expect(await model.setAdjustment(eventID: id, to: .skipped))
+        #expect(await model.setAdjustment(eventID: id, to: .confirmed, injectionSide: .left,
+                                          preserveConfirmationTime: false))
+        #expect(model.regimens.first?.injectionEvents[1].adjustment == .confirmed)
+        #expect(model.regimens.first?.injectionEvents[1].injectionSide == .left)
+    }
+
+    @Test func recordingActualTimePreservesChosenInstant() async throws {
+        let value = try fixture.regimen()
+        let model = await model(value)
+        let event = value.injectionEvents[1]
+        let actual = fixture.now.addingTimeInterval(-120)
+        #expect(await model.setAdjustment(eventID: event.id, to: .moved(actualAt: actual),
+                                          injectionSide: .left, preserveConfirmationTime: false))
+        #expect(model.regimens.first?.injectionEvents[1].adjustment == .moved(actualAt: actual))
+    }
+
+    @Test func suggestedSideUsesChosenActualTime() async throws {
+        var value = try fixture.regimen()
+        value.injectionEvents[3].adjustment = .confirmed
+        value.injectionEvents[3].injectionSide = .left
+        value.injectionEvents[7].adjustment = .confirmed
+        value.injectionEvents[7].injectionSide = .right
+        let model = await model(value)
+        var event = value.injectionEvents[9]
+        event.adjustment = .moved(actualAt: fixture.start.addingTimeInterval(5 * 86_400))
+        #expect(model.suggestedInjectionSide(for: event) == .right)
+        event.adjustment = .moved(actualAt: fixture.start.addingTimeInterval(9 * 86_400))
+        #expect(model.suggestedInjectionSide(for: event) == .left)
+    }
+
     @Test func earlyOutOfOrderTakenUsesActualHistoryNotPendingSlots() async throws {
         var value = try fixture.regimen()
         value.injectionEvents[0].adjustment = .confirmed

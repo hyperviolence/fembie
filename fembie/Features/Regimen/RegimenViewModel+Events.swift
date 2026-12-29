@@ -63,13 +63,14 @@ extension RegimenViewModel {
 
     @discardableResult
     func setAdjustment(eventID: UUID, to adjustment: InjectionAdjustment,
-                       injectionSide: InjectionSide? = nil) async -> Bool {
+                       injectionSide: InjectionSide? = nil,
+                       preserveConfirmationTime: Bool = true) async -> Bool {
         guard hasLoaded, !isBusy, let event = allEvents.first(where: { $0.id == eventID }),
               let regimenIndex = regimens.firstIndex(where: { $0.id == event.regimenID }),
               let history = regimenWithSideHistory(id: event.regimenID) else { return false }
         refreshTime()
         var updated = event
-        if adjustment == .confirmed {
+        if adjustment == .confirmed && preserveConfirmationTime {
             if case .moved(let actualAt) = event.adjustment, actualAt <= now {
                 updated.adjustment = event.adjustment
             } else if event.scheduledAt > now {
