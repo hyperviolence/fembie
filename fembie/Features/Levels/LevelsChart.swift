@@ -14,10 +14,22 @@ struct LevelsChart: View {
     var selectedDate: Binding<Date?>? = nil
 
     var body: some View {
+        let visiblePoints = viewport.map { viewport in
+            chartSamplesInViewport(points, from: viewport.leadingDate.addingTimeInterval(-viewport.visibleDuration),
+                                   to: viewport.trailingDate.addingTimeInterval(viewport.visibleDuration),
+                                   timestamp: \.timestamp)
+        } ?? points[...]
+        let values = viewport == nil ? [] : points.map {
+            showsRateOfChange ? $0.rateOfChangePicogramsPerMilliliterPerHour : $0.estradiolPicogramsPerMilliliter
+        }
         VStack(alignment: .leading) {
             Chart {
+                if let minimum = values.min(), let maximum = values.max() {
+                    RuleMark(y: .value("Minimum", minimum)).opacity(0)
+                    RuleMark(y: .value("Maximum", maximum)).opacity(0)
+                }
                 if showsRateOfChange {
-                    ForEach(points.filter { $0.timestamp <= now }, id: \.timestamp) { point in
+                    ForEach(visiblePoints.filter { $0.timestamp <= now }, id: \.timestamp) { point in
                         LineMark(
                             x: .value("Time", point.timestamp),
                             y: .value("Value", point.rateOfChangePicogramsPerMilliliterPerHour),
@@ -26,7 +38,7 @@ struct LevelsChart: View {
                         .foregroundStyle(.tint)
                     }
 
-                    ForEach(points.filter { $0.timestamp >= now }, id: \.timestamp) { point in
+                    ForEach(visiblePoints.filter { $0.timestamp >= now }, id: \.timestamp) { point in
                         LineMark(
                             x: .value("Time", point.timestamp),
                             y: .value("Value", point.rateOfChangePicogramsPerMilliliterPerHour),
@@ -36,7 +48,7 @@ struct LevelsChart: View {
                         .lineStyle(StrokeStyle(lineCap: .round, dash: [1, 5]))
                     }
                 } else {
-                    ForEach(points.filter { $0.timestamp <= now }, id: \.timestamp) { point in
+                    ForEach(visiblePoints.filter { $0.timestamp <= now }, id: \.timestamp) { point in
                         LineMark(
                             x: .value("Time", point.timestamp),
                             y: .value("Value", point.estradiolPicogramsPerMilliliter),
@@ -45,7 +57,7 @@ struct LevelsChart: View {
                         .foregroundStyle(.tint)
                     }
 
-                    ForEach(points.filter { $0.timestamp >= now }, id: \.timestamp) { point in
+                    ForEach(visiblePoints.filter { $0.timestamp >= now }, id: \.timestamp) { point in
                         LineMark(
                             x: .value("Time", point.timestamp),
                             y: .value("Value", point.estradiolPicogramsPerMilliliter),

@@ -93,3 +93,27 @@ final class LevelsChartViewport {
         min(max(date, domain.lowerBound), domain.upperBound.addingTimeInterval(-duration))
     }
 }
+
+/// Returns visible samples plus an adjacent point on each side to keep lines continuous.
+nonisolated func chartSamplesInViewport<Element>(
+    _ samples: [Element], from start: Date, to end: Date, timestamp: (Element) -> Date
+) -> ArraySlice<Element> {
+    guard !samples.isEmpty else { return samples[...] }
+    let first = samples.partitioningIndex { timestamp($0) >= start }
+    let last = samples.partitioningIndex { timestamp($0) > end }
+    let lower = max(0, first - 1)
+    let upper = min(samples.count, max(lower + 1, last + 1))
+    return samples[lower..<upper]
+}
+
+private extension Array {
+    nonisolated func partitioningIndex(where predicate: (Element) -> Bool) -> Int {
+        var lower = 0
+        var upper = count
+        while lower < upper {
+            let middle = lower + (upper - lower) / 2
+            if predicate(self[middle]) { upper = middle } else { lower = middle + 1 }
+        }
+        return lower
+    }
+}
