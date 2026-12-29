@@ -8,6 +8,7 @@ struct LevelsAnalysisExportSection: View {
     @State private var exportFile: DataExportFile?
     @State private var isExporting = false
     @State private var showExporter = false
+    @State private var showPrompt = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -16,8 +17,15 @@ struct LevelsAnalysisExportSection: View {
                 Task { await prepareExport() }
             }
             .disabled(isExporting || checkIns.isBusy || !regimens.hasLoaded || regimens.loadError != nil)
+
+            Button("Analysis prompt", systemImage: "text.bubble") {
+                showPrompt = true
+            }
         } footer: {
             Text("Export estimated graph values and wellbeing check-ins as JSON for analysis.")
+        }
+        .sheet(isPresented: $showPrompt) {
+            LevelsAnalysisPromptView()
         }
         .fileExporter(isPresented: $showExporter, item: exportFile, contentTypes: [.json],
                       defaultFilename: exportFile?.fileName) { result in
