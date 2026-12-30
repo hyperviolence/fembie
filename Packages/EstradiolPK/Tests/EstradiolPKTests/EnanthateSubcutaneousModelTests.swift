@@ -48,8 +48,6 @@ struct EnanthateSubcutaneousModelTests {
         }
     }
 
-
-
     @Test func zeroDoseProducesZeroAndEmptyTimestampsProduceNoPoints() throws {
         let result = try model.predict(
             doses: [DoseAdministration(timestamp: origin, milligramsOfEster: 0)],

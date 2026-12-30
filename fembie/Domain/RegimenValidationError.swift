@@ -14,7 +14,8 @@ nonisolated enum RegimenValidationError: LocalizedError {
         case .invalidSchedule: "Check the first dose date and schedule time zone."
         case .injectionHistoryConflict:
             "This change would remove recorded injection sides. Create a new regimen to keep your history."
-        case .tooManyEvents: "This schedule contains too many doses. Increase the interval or choose a later first dose."
+        case .tooManyEvents:
+            "This schedule contains too many doses. Increase the interval or choose a later first dose."
         }
     }
 }

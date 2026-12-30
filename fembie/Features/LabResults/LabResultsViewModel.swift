@@ -9,13 +9,13 @@ final class LabResultsViewModel {
             settings.set(useLatestE2ResultForCalibration, forKey: "useLatestE2ResultForLevelsCalibration")
         }
     }
-    var test: LabTest = .e2 {
+    var test: LabTest = .estradiol {
         didSet {
             unit = test.unit.first ?? ""
         }
     }
     var value = ""
-    var unit: String = LabTest.e2.unit.first!
+    var unit: String = LabTest.estradiol.unit.first ?? ""
     var recordedAt = Date()
     private(set) var results: [LabResult] = []
     private(set) var visibleCount = 3
@@ -35,7 +35,7 @@ final class LabResultsViewModel {
         useLatestE2ResultForCalibration = settings.bool(forKey: "useLatestE2ResultForLevelsCalibration")
     }
 
-    var latestE2Result: LabResult? { results.first { $0.test == .e2 } }
+    var latestE2Result: LabResult? { results.first { $0.test == .estradiol } }
 
     var visibleResults: [LabResult] { Array(results.prefix(visibleCount)) }
     var hasMoreResults: Bool { visibleCount < results.count }

@@ -124,10 +124,10 @@ default rules and enables `force_unwrapping`. It covers the app, application and
 `EstradiolPK` package including its manifest and tests. Only generated SwiftPM
 and Xcode output directories are excluded.
 
-`.swiftlint-baseline.json` records **220 existing findings** as legacy debt:
-217 default-rule findings and 3 force-unwrap findings across 86 files. These
-findings have not been fixed. Strict lint fails on new findings, including new
-warnings; CI never updates the baseline or changes Swift source.
+`.swiftlint-baseline.json` is empty. The public prediction rate property and
+initializer label retain declaration-level naming exceptions for source compatibility.
+Strict lint fails on findings, including warnings; CI never updates the baseline
+or changes Swift source.
 
 To deliberately regenerate the baseline after reviewing the full set of current
 findings, run:

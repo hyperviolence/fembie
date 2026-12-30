@@ -129,11 +129,11 @@ struct UndecylateIntegrationTests {
             doseMilligramsOfEster: 4, route: .intramuscular, intervalHours: 28 * 24,
             effectiveFrom: start, effectiveUntil: start.addingTimeInterval(86_400), timeZoneIdentifier: "UTC")
         let laterStart = start.addingTimeInterval(89 * 86_400)
-        let ev = try Regimen(id: UUID(), ester: EstradiolType.estradiolValerate.displayName,
+        let valerate = try Regimen(id: UUID(), ester: EstradiolType.estradiolValerate.displayName,
             doseMilligramsOfEster: 2, route: .intramuscular, intervalHours: 7 * 24,
             effectiveFrom: laterStart, effectiveUntil: nil, timeZoneIdentifier: "UTC")
         let now = start.addingTimeInterval(90 * 86_400)
-        let combined = try await LevelsPredictionCalculator().predict(regimens: [eun, ev], now: now)
+        let combined = try await LevelsPredictionCalculator().predict(regimens: [eun, valerate], now: now)
         let current = try #require(combined.first { $0.timestamp == now })
         let eunExpected = try UndecylateIntramuscularModel().predict(
             doses: [.init(timestamp: start, milligramsOfEster: 4)], at: [now])[0]

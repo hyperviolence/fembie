@@ -160,11 +160,14 @@ nonisolated struct DataImportValidator: Sendable {
         for event in events { try validateEventObject(event) }
         for checkIn in checkIns {
             try rejectUnknownKeys(in: checkIn, allowed: Self.checkInKeys)
-            if let ratings = checkIn["customRatings"] as? [[String: Any]] {
-                for rating in ratings {
-                    try rejectUnknownKeys(in: rating, allowed: ["id", "label", "lowLabel", "highLabel", "value"])
-                }
-            }
+            try validateCustomRatings(in: checkIn)
+        }
+    }
+
+    private func validateCustomRatings(in checkIn: [String: Any]) throws {
+        guard let ratings = checkIn["customRatings"] as? [[String: Any]] else { return }
+        for rating in ratings {
+            try rejectUnknownKeys(in: rating, allowed: ["id", "label", "lowLabel", "highLabel", "value"])
         }
     }
 

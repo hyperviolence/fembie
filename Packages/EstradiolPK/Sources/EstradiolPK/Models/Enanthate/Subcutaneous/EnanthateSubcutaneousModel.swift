@@ -19,12 +19,12 @@ public struct EnanthateSubcutaneousModel: PredictionModel {
 
         // Rates are per day; dose is milligrams of ester, output is pg/mL.
         let scale = 191.4
-        let k1 = 0.119 * 0.9 // 0.1071 per day; 10% below the IM depot release rate.
-        let k2 = 0.601
-        let k3 = 0.402
-        let a = 1 / ((k1 - k2) * (k1 - k3))
-        let b = -1 / ((k1 - k2) * (k2 - k3))
-        let c = 1 / ((k1 - k3) * (k2 - k3))
+        let rateOne = 0.119 * 0.9 // 0.1071 per day; 10% below the IM depot release rate.
+        let rateTwo = 0.601
+        let rateThree = 0.402
+        let coefficientOne = 1 / ((rateOne - rateTwo) * (rateOne - rateThree))
+        let coefficientTwo = -1 / ((rateOne - rateTwo) * (rateTwo - rateThree))
+        let coefficientThree = 1 / ((rateOne - rateThree) * (rateTwo - rateThree))
 
         return try timestamps.map { timestamp in
             var level = 0.0
@@ -32,12 +32,12 @@ public struct EnanthateSubcutaneousModel: PredictionModel {
             for dose in doses {
                 let days = timestamp.timeIntervalSince(dose.timestamp) / 86_400
                 guard days > 0, dose.milligramsOfEster > 0 else { continue }
-                let factor = dose.milligramsOfEster * scale * k1 * k2
-                let term1 = a * exp(-k1 * days)
-                let term2 = b * exp(-k2 * days)
-                let term3 = c * exp(-k3 * days)
+                let factor = dose.milligramsOfEster * scale * rateOne * rateTwo
+                let term1 = coefficientOne * exp(-rateOne * days)
+                let term2 = coefficientTwo * exp(-rateTwo * days)
+                let term3 = coefficientThree * exp(-rateThree * days)
                 level += factor * max(0, term1 + term2 + term3)
-                ratePerDay += factor * (-k1 * term1 - k2 * term2 - k3 * term3)
+                ratePerDay += factor * (-rateOne * term1 - rateTwo * term2 - rateThree * term3)
             }
             guard level.isFinite, ratePerDay.isFinite else {
                 throw EnanthatePredictionError.nonFiniteResult

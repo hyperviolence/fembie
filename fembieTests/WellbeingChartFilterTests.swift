@@ -25,7 +25,7 @@ struct WellbeingChartFilterTests {
     @Test func accessibilityIncludesOnlySelectedMarkers() {
         let id = UUID()
         let checkIn = CheckIn(id: UUID(), recordedAt: .now, mood: 1, libido: 2, energy: 3,
-                              customRatings: [.init(id: id, label: "Sleep", lowLabel: "Poor", highLabel: "Good", value: 8)])
+            customRatings: [.init(id: id, label: "Sleep", lowLabel: "Poor", highLabel: "Good", value: 8)])
         var filter = WellbeingChartFilter(showsMood: false, showsLibido: false, showsEnergy: false)
         #expect(filter.accessibilitySummary(for: checkIn).contains("Sleep: 8"))
         filter.setCustomMetric(id: id, isVisible: false)

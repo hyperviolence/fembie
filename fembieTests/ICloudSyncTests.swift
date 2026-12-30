@@ -7,26 +7,11 @@ struct ICloudSyncTests {
     private let directory = URL.temporaryDirectory.appending(path: "SyncTests-\(UUID())")
     private let suite = "SyncTests-\(UUID())"
 
-    private func settings() throws -> UserDefaults {
-        try #require(UserDefaults(suiteName: suite))
-    }
-
-    private func cleanup() {
-        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
-        try? FileManager.default.removeItem(at: directory)
-    }
-
-    private func model(_ repository: FileTrackingRepository, _ transport: TestCloudSyncTransport,
-                       _ settings: UserDefaults) -> ICloudSyncViewModel {
-        ICloudSyncViewModel(repository: repository, settings: settings, transport: transport,
-                           checkpointURL: directory.appending(path: "checkpoint.json"))
-    }
-
     @Test func cloudDeletionPreservesLocalDataAndAllowsFreshOptIn() async throws {
         defer { cleanup() }
         let settings = try settings()
         let repository = FileTrackingRepository(baseURL: directory)
-        let lab = LabResult(id: UUID(), test: .e2, value: 150, recordedAt: .now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 150, recordedAt: .now)
         try await repository.save(lab)
         settings.set(true, forKey: "useLatestE2ResultForLevelsCalibration")
         let transport = TestCloudSyncTransport()
@@ -139,7 +124,7 @@ struct ICloudSyncTests {
                                    doseMilligramsOfEster: 3)
         regimen.injectionEvents = [event]
         let checkIn = CheckIn(id: UUID(), recordedAt: .now, mood: 6, libido: 7, energy: 8)
-        let lab = LabResult(id: UUID(), test: .e2, value: 150, recordedAt: .now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 150, recordedAt: .now)
         try await repository.save(regimen)
         try await repository.save(event)
         try await repository.save(checkIn)
@@ -175,7 +160,7 @@ struct ICloudSyncTests {
     @Test func offlineFailureKeepsLocalDataAndRetries() async throws {
         defer { cleanup() }
         let repository = FileTrackingRepository(baseURL: directory)
-        let lab = LabResult(id: UUID(), test: .e2, value: 150, recordedAt: .now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 150, recordedAt: .now)
         try await repository.save(lab)
         let transport = TestCloudSyncTransport()
         await transport.configure(shouldFail: true)
@@ -193,8 +178,8 @@ struct ICloudSyncTests {
     @Test func editsDuringNetworkRequestArePreservedAndUploadedNextTime() async throws {
         defer { cleanup() }
         let repository = FileTrackingRepository(baseURL: directory)
-        let original = LabResult(id: UUID(), test: .e2, value: 150, recordedAt: .now)
-        let edited = LabResult(id: original.id, test: .e2, value: 175, recordedAt: original.recordedAt)
+        let original = LabResult(id: UUID(), test: .estradiol, value: 150, recordedAt: .now)
+        let edited = LabResult(id: original.id, test: .estradiol, value: 175, recordedAt: original.recordedAt)
         try await repository.save(original)
         let transport = TestCloudSyncTransport()
         await transport.configure(duringExchange: { try await repository.save(edited) })
@@ -211,7 +196,7 @@ struct ICloudSyncTests {
         let repository = FileTrackingRepository(baseURL: directory)
         let transport = TestCloudSyncTransport()
         let sync = model(repository, transport, try settings())
-        let lab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: .now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: .now)
         var remote = SyncSnapshot()
         try remote.insert(lab, key: "lab/\(lab.id)")
         await transport.configure(snapshot: remote, duringExchange: {
@@ -227,7 +212,7 @@ struct ICloudSyncTests {
     @Test func invalidRemoteDataDoesNotReplaceLocalData() async throws {
         defer { cleanup() }
         let repository = FileTrackingRepository(baseURL: directory)
-        let lab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: .now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: .now)
         try await repository.save(lab)
         let transport = TestCloudSyncTransport()
         await transport.configure(snapshot: SyncSnapshot(records: ["lab/bad": Data()]))
@@ -241,7 +226,7 @@ struct ICloudSyncTests {
     @Test func recoveryJournalFinishesInterruptedApplyBeforeNextExchange() async throws {
         defer { cleanup() }
         let repository = FileTrackingRepository(baseURL: directory)
-        let lab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: .now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: .now)
         var pending = SyncSnapshot()
         try pending.insert(lab, key: "lab/\(lab.id)")
         let checkpoint = SyncCheckpoint(account: "test-account", pending: pending, captured: .init())
@@ -263,7 +248,7 @@ struct ICloudSyncTests {
     @Test func differentAccountDoesNotUploadOrOverwriteLocalData() async throws {
         defer { cleanup() }
         let repository = FileTrackingRepository(baseURL: directory)
-        let lab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: .now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: .now)
         try await repository.save(lab)
         let checkpoint = SyncCheckpoint(account: "original-account")
         try JSONEncoder().encode(checkpoint).write(to: directory.appending(path: "checkpoint.json"))
@@ -275,4 +260,23 @@ struct ICloudSyncTests {
         #expect(await transport.snapshot.records.isEmpty)
         #expect(try await repository.labResults() == [lab])
     }
+}
+
+private extension ICloudSyncTests {
+    func settings() throws -> UserDefaults {
+        try #require(UserDefaults(suiteName: suite))
+    }
+
+    func cleanup() {
+        UserDefaults(suiteName: suite)?.removePersistentDomain(forName: suite)
+        try? FileManager.default.removeItem(at: directory)
+    }
+
+    func model(
+        _ repository: FileTrackingRepository, _ transport: TestCloudSyncTransport, _ settings: UserDefaults
+    ) -> ICloudSyncViewModel {
+        ICloudSyncViewModel(repository: repository, settings: settings, transport: transport,
+                           checkpointURL: directory.appending(path: "checkpoint.json"))
+    }
+
 }

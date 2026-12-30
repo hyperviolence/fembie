@@ -35,7 +35,8 @@ struct LevelEventDetectorTests {
         let events = detector.events(in: points([1, 3, 3, 3, 1, 0, 0, 1]),
             kinds: [.e2Peak, .e2Low], after: start)
         #expect(events.map(\.timestamp) == [start.addingTimeInterval(3_600), start.addingTimeInterval(5 * 3_600)])
-        #expect(detector.events(in: points([0, 0, 0, 0]), kinds: Set(LevelNotificationKind.allCases), after: start).isEmpty)
+        #expect(
+            detector.events(in: points([0, 0, 0, 0]), kinds: Set(LevelNotificationKind.allCases), after: start).isEmpty)
         #expect(detector.events(in: points([0, 0, 0, 1, 2]), kinds: [.e2Low], after: start).isEmpty)
         #expect(detector.events(in: points([1, 2, 3, 4]), kinds: [.e2Peak, .e2Low], after: start).isEmpty)
     }
@@ -76,8 +77,10 @@ struct LevelEventDetectorTests {
             effectiveFrom: start, effectiveUntil: nil, timeZoneIdentifier: "Europe/Istanbul")
         let now = start.addingTimeInterval(84 * 86_400)
         let calculator = LevelsPredictionCalculator()
-        let first = try await calculator.predict(regimen: regimen, now: now, alignSamplesToHour: true, horizon: .notifications)
-        let second = try await calculator.predict(regimen: regimen, now: now.addingTimeInterval(60), alignSamplesToHour: true, horizon: .notifications)
+        let first = try await calculator.predict(
+            regimen: regimen, now: now, alignSamplesToHour: true, horizon: .notifications)
+        let second = try await calculator.predict(
+            regimen: regimen, now: now.addingTimeInterval(60), alignSamplesToHour: true, horizon: .notifications)
         let detector = LevelEventDetector()
         let events = detector.events(in: first, kinds: Set(LevelNotificationKind.allCases), after: now)
         #expect(!events.isEmpty)

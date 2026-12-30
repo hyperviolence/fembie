@@ -10,8 +10,8 @@ struct LevelsChart: View {
     var wellbeing: [CheckIn] = []
     var wellbeingFilter = WellbeingChartFilter()
     var viewport: LevelsChartViewport?
-    var selectedPoint: PredictionPoint? = nil
-    var selectedDate: Binding<Date?>? = nil
+    var selectedPoint: PredictionPoint?
+    var selectedDate: Binding<Date?>?
 
     var body: some View {
         let visiblePoints = viewport.map { viewport in
@@ -112,7 +112,7 @@ struct LevelsChart: View {
                         }
                         .font(.caption)
                         .padding()
-                        //.background(.regularMaterial, in: .rect(cornerRadius: 8))
+                        // .background(.regularMaterial, in: .rect(cornerRadius: 8))
                     }
                 }
                 RuleMark(x: .value("Now", now))

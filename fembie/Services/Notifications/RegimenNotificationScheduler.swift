@@ -48,8 +48,9 @@ final class RegimenNotificationScheduler: RegimenNotificationScheduling {
         return plan.desired.count
     }
 
-    nonisolated static func upcomingEvents(_ events: [RegimenNotificationEvent], otherPendingCount: Int,
-                               now: Date) -> [RegimenNotificationEvent] {
+    nonisolated static func upcomingEvents(
+        _ events: [RegimenNotificationEvent], otherPendingCount: Int, now: Date
+    ) -> [RegimenNotificationEvent] {
         let sorted = events.filter { $0.timestamp > now }.sorted {
             if $0.timestamp == $1.timestamp { return $0.id < $1.id }
             return $0.timestamp < $1.timestamp
@@ -58,7 +59,10 @@ final class RegimenNotificationScheduler: RegimenNotificationScheduling {
     }
 
     nonisolated static func contentBody(for event: RegimenNotificationEvent) -> String {
-        "You have a dose scheduled for \(event.injectionAt.formatted(date: .abbreviated, time: .shortened)). Open fembie to review your regimen."
+        """
+        You have a dose scheduled for \(event.injectionAt.formatted(date: .abbreviated, time: .shortened)). \
+        Open fembie to review your regimen.
+        """
     }
 
     nonisolated static func request(for event: RegimenNotificationEvent) -> UNNotificationRequest {

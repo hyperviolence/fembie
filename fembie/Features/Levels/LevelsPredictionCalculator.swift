@@ -61,13 +61,18 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
         }
     }
 
-    func predict(regimen: Regimen, now: Date, calibrationResult: LabResult? = nil, alignSamplesToHour: Bool = false, horizon: LevelsPredictionHorizon = .chart) throws -> [PredictionPoint] {
+    func predict(
+        regimen: Regimen, now: Date, calibrationResult: LabResult? = nil, alignSamplesToHour: Bool = false,
+        horizon: LevelsPredictionHorizon = .chart
+    ) throws -> [PredictionPoint] {
         try predict(regimens: [regimen], now: now, calibrationResult: calibrationResult,
                     alignSamplesToHour: alignSamplesToHour, horizon: horizon)
     }
 
-    func predict(regimens: [Regimen], now: Date, calibrationResult: LabResult? = nil,
-                 alignSamplesToHour: Bool = false, horizon: LevelsPredictionHorizon = .chart) throws -> [PredictionPoint] {
+    func predict(
+        regimens: [Regimen], now: Date, calibrationResult: LabResult? = nil,
+        alignSamplesToHour: Bool = false, horizon: LevelsPredictionHorizon = .chart
+    ) throws -> [PredictionPoint] {
         let regimens = regimens.filter { $0.treatment == .estradiol }
         guard !regimens.isEmpty, regimens.allSatisfy({ Self.model(for: $0) != nil }) else {
             throw LevelsPredictionError.unsupportedRegimen
@@ -186,13 +191,14 @@ actor LevelsPredictionCalculator: LevelsPredictionCalculating {
     private func calibrated(_ combined: [PredictionPoint], using calibrationResult: LabResult,
                             regimens: [Regimen], now: Date, requestedStart: Date) throws -> [PredictionPoint] {
         try calibrationResult.validate()
-        guard calibrationResult.test == .e2,
+        guard calibrationResult.test == .estradiol,
               calibrationResult.unit.lowercased() == "pg/ml" else {
             throw LevelsPredictionError.invalidCalibration("Calibration requires an E2 result in pg/mL.")
         }
         guard calibrationResult.recordedAt <= now,
               calibrationResult.recordedAt >= (regimens.map(\.effectiveFrom).min() ?? now) else {
-            throw LevelsPredictionError.invalidCalibration("The E2 result must be dated after treatment began and cannot be in the future.")
+            throw LevelsPredictionError.invalidCalibration(
+                "The E2 result must be dated after treatment began and cannot be in the future.")
         }
         let reference = combined.min { abs($0.timestamp.timeIntervalSince(calibrationResult.recordedAt))
             < abs($1.timestamp.timeIntervalSince(calibrationResult.recordedAt)) }

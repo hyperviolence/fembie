@@ -185,7 +185,7 @@ struct ProgesteronePredictionTests {
         let progesterone = try dose()
         await model.refresh(input: .init(regimens: [estradiol, progesterone]), now: now)
         let originalP4 = model.progesteronePoints
-        let lab = LabResult(id: UUID(), test: .e2, value: 155, recordedAt: now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 155, recordedAt: now)
         await model.refresh(input: .init(regimens: [estradiol, progesterone], calibrationEnabled: true,
                                          calibrationResult: lab), now: now)
         #expect(model.current?.estradiolPicogramsPerMilliliter == 155)

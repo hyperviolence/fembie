@@ -20,7 +20,7 @@ struct LevelsCalibrationTests {
         let reference = try await calculator.predict(regimen: regimen, now: labDate)
         let baseline = try #require(reference.first { $0.timestamp == labDate })
         #expect(baseline.estradiolPicogramsPerMilliliter > 200)
-        let lab = LabResult(id: UUID(), test: .e2,
+        let lab = LabResult(id: UUID(), test: .estradiol,
                             value: baseline.estradiolPicogramsPerMilliliter - 200, recordedAt: labDate)
         let raw = try await calculator.predict(regimen: regimen, now: now)
         let adjusted = try await calculator.predict(regimen: regimen, now: now, calibrationResult: lab)
@@ -48,7 +48,7 @@ struct LevelsCalibrationTests {
         let troughDate = start.addingTimeInterval(20 * regimen.intervalHours * 3600)
         let labs = LabResultsViewModel(repository: repository,
                                       locale: Locale(identifier: "en_US"), settings: settings)
-        labs.test = .e2
+        labs.test = .estradiol
         labs.value = "155"
         labs.recordedAt = troughDate
         await labs.save()
@@ -96,7 +96,7 @@ struct LevelsCalibrationTests {
         let reference = try #require(referencePoints.first { $0.timestamp == labDate })
         let lab = LabResult(
             id: UUID(),
-            test: .e2,
+            test: .estradiol,
             value: reference.estradiolPicogramsPerMilliliter + 75,
             unit: "pg/mL",
             recordedAt: labDate
@@ -128,7 +128,7 @@ struct LevelsCalibrationTests {
         )
         let lab = LabResult(
             id: UUID(),
-            test: .e2,
+            test: .estradiol,
             value: reference.estradiolPicogramsPerMilliliter + 75,
             unit: "pg/mL",
             recordedAt: labDate
@@ -152,7 +152,7 @@ struct LevelsCalibrationTests {
         let raw = try await calculator.predict(regimen: regimen, now: labDate)
         let baseline = try #require(raw.first { $0.timestamp == labDate })
         #expect(baseline.estradiolPicogramsPerMilliliter > 0)
-        let lab = LabResult(id: UUID(), test: .e2,
+        let lab = LabResult(id: UUID(), test: .estradiol,
                             value: baseline.estradiolPicogramsPerMilliliter / 2, recordedAt: labDate)
         let offset = lab.value - baseline.estradiolPicogramsPerMilliliter
         let belowZeroWithoutClamping = raw.filter {
@@ -179,7 +179,7 @@ struct LevelsCalibrationTests {
         let date = start.addingTimeInterval(3 * 86400)
         let raw = try await calculator.predict(regimen: regimen, now: date)
         let baseline = try #require(raw.first { $0.timestamp == date })
-        let lab = LabResult(id: UUID(), test: .e2,
+        let lab = LabResult(id: UUID(), test: .estradiol,
                             value: baseline.estradiolPicogramsPerMilliliter + 50, recordedAt: date)
         let adjusted = try await calculator.predict(regimen: regimen, now: date, calibrationResult: lab)
         for (before, after) in zip(raw, adjusted) where before.timestamp >= date {
@@ -193,7 +193,7 @@ struct LevelsCalibrationTests {
     @MainActor @Test func invalidCalibrationKeepsTheOriginalGraphAvailable() async throws {
         let regimen = try regimen()
         let now = start.addingTimeInterval(5 * 86400)
-        let futureLab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: now.addingTimeInterval(86400))
+        let futureLab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: now.addingTimeInterval(86400))
         let model = LevelsViewModel()
         await model.refresh(input: LevelsPredictionInput(regimen: regimen, calibrationResult: futureLab), now: now)
         let raw = try await LevelsPredictionCalculator().predict(regimen: regimen, now: now)
@@ -205,9 +205,10 @@ struct LevelsCalibrationTests {
     @Test func labChangesInvalidateThePredictionInput() throws {
         let regimen = try regimen()
         let date = start.addingTimeInterval(86400)
-        let lab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: date)
-        let edited = LabResult(id: lab.id, test: .e2, value: 250, recordedAt: date)
-        #expect(LevelsPredictionInput(regimen: regimen) != LevelsPredictionInput(regimen: regimen, calibrationResult: lab))
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: date)
+        let edited = LabResult(id: lab.id, test: .estradiol, value: 250, recordedAt: date)
+        #expect(
+            LevelsPredictionInput(regimen: regimen) != LevelsPredictionInput(regimen: regimen, calibrationResult: lab))
         #expect(LevelsPredictionInput(regimen: regimen, calibrationResult: lab)
                 != LevelsPredictionInput(regimen: regimen, calibrationResult: edited))
     }
@@ -216,9 +217,10 @@ struct LevelsCalibrationTests {
         let directory = URL.temporaryDirectory.appending(path: "LevelsCalibrationTests-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
         let repository = FileTrackingRepository(baseURL: directory)
-        let older = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: start)
-        let newer = LabResult(id: UUID(), test: .e2, value: 250, recordedAt: start.addingTimeInterval(86400))
-        let unrelated = LabResult(id: UUID(), test: .lh, value: 5, recordedAt: start.addingTimeInterval(2 * 86400))
+        let older = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: start)
+        let newer = LabResult(id: UUID(), test: .estradiol, value: 250, recordedAt: start.addingTimeInterval(86400))
+        let unrelated = LabResult(id: UUID(), test: .luteinizingHormone, value: 5,
+                                  recordedAt: start.addingTimeInterval(2 * 86400))
         for lab in [newer, older, unrelated] { try await repository.save(lab) }
         let model = LabResultsViewModel(repository: repository)
         await model.load()

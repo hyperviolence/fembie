@@ -22,7 +22,12 @@ struct LevelsModelInformationView: View {
                 }
                 if model.modelIdentifier != nil {
                 Section("Estradiol model") {
-                    Text("Estimates include recorded history only, with untouched past doses assumed taken. Earlier doses and individual variability are not included.")
+                        Text(
+                            """
+                            Estimates include recorded history only, with untouched past doses assumed taken. \
+                            Earlier doses and individual variability are not included.
+                            """
+                        )
                         .foregroundStyle(.secondary)
                     if let modelIdentifier = model.modelIdentifier {
                         Text(modelIdentifier)

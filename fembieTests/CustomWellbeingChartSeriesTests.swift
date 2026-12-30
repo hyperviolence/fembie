@@ -8,10 +8,10 @@ struct CustomWellbeingChartSeriesTests {
     @Test func seriesPreserveIdentityAndRecordedValuesWithoutFillingMissingAnswers() throws {
         let id = UUID()
         let earlier = CheckIn(id: UUID(), recordedAt: Date(timeIntervalSince1970: 100), mood: 1, libido: 2, energy: 3,
-                              customRatings: [.init(id: id, label: "Sleep", lowLabel: "Poor", highLabel: "Restful", value: 4)])
+            customRatings: [.init(id: id, label: "Sleep", lowLabel: "Poor", highLabel: "Restful", value: 4)])
         let missing = CheckIn(id: UUID(), recordedAt: Date(timeIntervalSince1970: 200), mood: 1, libido: 2, energy: 3)
         let later = CheckIn(id: UUID(), recordedAt: Date(timeIntervalSince1970: 300), mood: 1, libido: 2, energy: 3,
-                            customRatings: [.init(id: id, label: "Sleep quality", lowLabel: "Poor", highLabel: "Restful", value: 8)])
+            customRatings: [.init(id: id, label: "Sleep quality", lowLabel: "Poor", highLabel: "Restful", value: 8)])
         let series = try #require(CustomWellbeingChartSeries.make(from: [later, missing, earlier]).first)
         #expect(series.id == id)
         #expect(series.label == "Sleep quality")
@@ -42,8 +42,10 @@ struct CustomWellbeingChartSeriesTests {
         let series = try #require(CustomWellbeingChartSeries.make(from: checkIns).first)
         let samples = series.visibleSamples(in: Date(timeIntervalSince1970: 120)...Date(timeIntervalSince1970: 180))
         #expect(samples.map(\.date) == [checkIns[1].recordedAt, checkIns[2].recordedAt])
-        #expect(series.visibleSamples(in: Date(timeIntervalSince1970: -20)...Date(timeIntervalSince1970: -10)).count == 1)
-        #expect(series.visibleSamples(in: Date(timeIntervalSince1970: 400)...Date(timeIntervalSince1970: 500)).count == 1)
+        #expect(
+            series.visibleSamples(in: Date(timeIntervalSince1970: -20)...Date(timeIntervalSince1970: -10)).count == 1)
+        #expect(
+            series.visibleSamples(in: Date(timeIntervalSince1970: 400)...Date(timeIntervalSince1970: 500)).count == 1)
         let empty = CustomWellbeingChartSeries(id: id, label: "Empty", color: .teal, samples: [])
         #expect(empty.visibleSamples(in: .distantPast ... .distantFuture).isEmpty)
     }
