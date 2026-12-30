@@ -15,9 +15,14 @@ struct ProgesteroneLevelsChart: View {
     var body: some View {
         let color: Color = colorScheme == .dark ? .white : .black
         let domain = ProgesteroneChartDomain(points: points)
+        let visiblePoints = viewport.map { viewport in
+            chartSamplesInViewport(points, from: viewport.leadingDate.addingTimeInterval(-viewport.visibleDuration),
+                                   to: viewport.trailingDate.addingTimeInterval(viewport.visibleDuration),
+                                   timestamp: \.timestamp)
+        } ?? points[...]
         VStack(alignment: .leading) {
             Chart {
-                ProgesteroneChartMarks(points: points, now: now, color: color)
+                ProgesteroneChartMarks(points: Array(visiblePoints), now: now, color: color)
                 if let selectedPoint {
                     RuleMark(x: .value("Selected time", selectedPoint.timestamp))
                         .foregroundStyle(.secondary)

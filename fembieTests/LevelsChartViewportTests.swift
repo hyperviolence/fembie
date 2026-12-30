@@ -202,6 +202,38 @@ struct LevelsChartViewportTests {
         #expect(model.leadingDate.timeIntervalSinceReferenceDate.isFinite)
     }
 
+    @Test func chartDomainRemainsBoundedWhileTraversingTheFullHistory() {
+        let model = viewport()
+        model.magnify(7)
+        model.endMagnification()
+        let width = model.chartDomain.upperBound.timeIntervalSince(model.chartDomain.lowerBound)
+        #expect(width <= 8 * day)
+        for offset in stride(from: -50, through: 89, by: 2) {
+            let target = now.addingTimeInterval(Double(offset) * day)
+            model.scroll(to: target)
+            #expect(model.leadingDate == target)
+            #expect(model.chartDomain.contains(model.leadingDate))
+            #expect(model.chartDomain.contains(model.trailingDate))
+            #expect(model.chartDomain.lowerBound >= model.domain.lowerBound)
+            #expect(model.chartDomain.upperBound <= model.domain.upperBound)
+        }
+        model.scroll(to: model.domain.upperBound)
+        #expect(model.trailingDate == model.domain.upperBound)
+    }
+
+    @Test func zoomingAndChangingDataKeepChartDomainValid() {
+        let model = viewport()
+        for _ in 0..<4 { model.zoomIn() }
+        for _ in 0..<5 {
+            model.zoomOut()
+            #expect(model.chartDomain.contains(model.leadingDate))
+            #expect(model.chartDomain.contains(model.trailingDate))
+        }
+        let future = now.addingTimeInterval(300 * day)
+        model.configure(dates: [future, future.addingTimeInterval(2 * day)], now: future)
+        #expect(model.chartDomain == model.domain)
+    }
+
     private func viewport() -> LevelsChartViewport {
         let model = LevelsChartViewport(now: now)
         model.configure(dates: [now.addingTimeInterval(-50 * day), now.addingTimeInterval(90 * day)], now: now)

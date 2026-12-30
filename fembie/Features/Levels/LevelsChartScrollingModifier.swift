@@ -9,7 +9,7 @@ struct LevelsChartScrollingModifier: ViewModifier {
     func body(content: Content) -> some View {
         if let viewport {
             content
-                .chartXScale(domain: viewport.domain)
+                .chartXScale(domain: viewport.chartDomain)
                 .chartScrollableAxes(.horizontal)
                 .chartXVisibleDomain(length: viewport.visibleDuration)
                 .chartScrollPosition(x: Binding(get: { viewport.leadingDate }, set: { viewport.scroll(to: $0) }))
