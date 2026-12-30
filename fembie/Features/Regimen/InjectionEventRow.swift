@@ -2,10 +2,10 @@ import SwiftUI
 
 struct InjectionEventRow: View {
     @Bindable var model: RegimenViewModel
+    @State private var showingTaken = false
     @State private var showingDelayPicker = false
     @State private var showingSideRecorder = false
     let event: InjectionEvent
-    @State private var delayedUntil = Date()
 
     var body: some View {
         let status = InjectionStatus(event: event, now: model.now)
@@ -56,48 +56,22 @@ struct InjectionEventRow: View {
             }
             ViewThatFits(in: .horizontal) {
                 HStack {
-                    Button("Taken") {
-                        if model.canRecordInjectionSide(for: event) {
-                            showingSideRecorder = true
-                        } else {
-                            Task { await model.setAdjustment(eventID: event.id, to: .confirmed) }
-                        }
-                    }
-                        .disabled(status == .confirmed)
-                    Button("Skipped") {
-                        Task { await model.setAdjustment(eventID: event.id, to: .skipped) }
-                    }
-                        .disabled(event.adjustment == .skipped)
-                    Button("Delayed") {
-                        showingDelayPicker = true
-                    }
-                    .popover(isPresented: $showingDelayPicker) {
-                        DelayPopover(event: event, isPresented: $showingDelayPicker, model: model)
-                    }
+                    InjectionStatusButtons(model: model, event: event, showingTaken: $showingTaken)
                 }
-                
                 VStack(alignment: .leading) {
-                    Button("Taken") {
-                        if model.canRecordInjectionSide(for: event) {
-                            showingSideRecorder = true
-                        } else {
-                            Task { await model.setAdjustment(eventID: event.id, to: .confirmed) }
-                        }
-                    }
-                        .disabled(status == .confirmed)
-                    Button("Skipped") {
-                        Task { await model.setAdjustment(eventID: event.id, to: .skipped) }
-                    }
-                        .disabled(event.adjustment == .skipped)
-                    Button("Delayed") {
-                        showingDelayPicker = true
-                    }
-                    .popover(isPresented: $showingDelayPicker) {
-                        DelayPopover(event: event, isPresented: $showingDelayPicker, model: model)
-                    }
+                    InjectionStatusButtons(model: model, event: event, showingTaken: $showingTaken)
                 }
             }
             .buttonStyle(.bordered)
+            Button("Move dose", systemImage: "calendar.badge.clock") {
+                showingDelayPicker = true
+            }
+            .popover(isPresented: $showingDelayPicker) {
+                DelayPopover(event: event, isPresented: $showingDelayPicker, model: model)
+            }
+        }
+        .sheet(isPresented: $showingTaken) {
+            RecordTakenDoseView(model: model, event: event)
         }
         .sheet(isPresented: $showingSideRecorder) {
             RecordInjectionSideView(model: model, event: event)
