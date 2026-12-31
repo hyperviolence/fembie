@@ -120,6 +120,7 @@ private struct TutorialPageView: View {
                         .frame(maxWidth: page == .disclaimer ? 480 : 560)
                         .padding(.horizontal, page == .disclaimer ? 24 : 0)
                 }
+                .padding(.horizontal)
 
                 pageIllustration
             }
