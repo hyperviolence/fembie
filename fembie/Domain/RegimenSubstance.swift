@@ -8,8 +8,8 @@ nonisolated enum RegimenSubstance: String, Codable, CaseIterable, Identifiable, 
     var id: Self { self }
     var displayName: String {
         switch self {
-        case .estradiol: "Estradiol"
-        case .progesterone: "Progesterone"
+        case .estradiol: String(localized: "Estradiol")
+        case .progesterone: String(localized: "Progesterone")
         }
     }
 

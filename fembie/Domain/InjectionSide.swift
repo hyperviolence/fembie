@@ -6,7 +6,7 @@ nonisolated enum InjectionSide: String, Codable, CaseIterable, Identifiable, Sen
     case right
 
     var id: Self { self }
-    var label: String { self == .left ? "Left" : "Right" }
+    var label: String { self == .left ? String(localized: "Left") : String(localized: "Right") }
     var abbreviation: String { self == .left ? "L" : "R" }
     var opposite: Self { self == .left ? .right : .left }
 }

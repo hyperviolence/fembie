@@ -1,0 +1,1134 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%@ %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ days, %@ to %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ days, %2$@ to %3$@"
+          }
+        }
+      }
+    },
+    "%@ mg every %@ days" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ mg every %2$@ days"
+          }
+        }
+      }
+    },
+    "%@ ng/mL" : {
+
+    },
+    "%@ pg/mL" : {
+
+    },
+    "%@ pg/mL/hour" : {
+
+    },
+    "%@ Stash warnings" : {
+
+    },
+    "0: %@" : {
+
+    },
+    "10: %@" : {
+
+    },
+    "A daily reminder to check in at your selected local time." : {
+
+    },
+    "A metric with this name already exists." : {
+
+    },
+    "About fembie" : {
+
+    },
+    "About fembie..." : {
+
+    },
+    "Add" : {
+
+    },
+    "Add a regimen to generate a dose schedule." : {
+
+    },
+    "Add custom metric" : {
+
+    },
+    "Add individual dose" : {
+
+    },
+    "Add lab result" : {
+
+    },
+    "Add lab results" : {
+
+    },
+    "Add medication" : {
+
+    },
+    "Add regimen" : {
+
+    },
+    "Add stock in Stash for estimated coverage." : {
+
+    },
+    "Added" : {
+
+    },
+    "Alerts follow estimated turning points over the next %lld days, assuming scheduled injections are taken. Highest and lowest refer to the signed rate of change. Open fembie regularly to keep alerts up to date." : {
+
+    },
+    "Analysis prompt" : {
+
+    },
+    "Applies the difference between your E2 result and the model at the test's date/time to later estimates. Levels cannot go below zero." : {
+
+    },
+    "Back" : {
+
+    },
+    "Backup contents" : {
+
+    },
+    "Best before" : {
+
+    },
+    "Blue" : {
+
+    },
+    "Calculating estimates" : {
+
+    },
+    "Calculating extended estimate" : {
+
+    },
+    "Calculating progesterone estimates" : {
+
+    },
+    "Cancel" : {
+
+    },
+    "Check-in history" : {
+
+    },
+    "Check-in saved" : {
+
+    },
+    "Check-in time" : {
+
+    },
+    "Check-ins" : {
+
+    },
+    "Choose the information that helps you notice patterns." : {
+
+    },
+    "Choose the side used for this injection. You can correct it later." : {
+
+    },
+    "Choose when the dose was taken. Future doses can be recorded when taken." : {
+
+    },
+    "Concentration" : {
+
+    },
+    "Concentration, mg per %@" : {
+
+    },
+    "Copied" : {
+
+    },
+    "Copy prompt" : {
+
+    },
+    "Could not delete the custom metric. Please try again." : {
+
+    },
+    "Could not export levels" : {
+
+    },
+    "Could not reset data" : {
+
+    },
+    "Create custom metrics" : {
+
+    },
+    "Custom metrics" : {
+
+    },
+    "Customize tabs" : {
+
+    },
+    "Daily average %@" : {
+
+    },
+    "Daily average mood, libido, and energy ratings over time" : {
+
+    },
+    "Dashed line shows projected levels. Wellbeing uses its own zero to ten scale." : {
+
+    },
+    "Dashed line: projection assuming future doses are taken as scheduled. This is a rough estimation: DO NOT take as medical advice." : {
+
+    },
+    "Date" : {
+
+    },
+    "Date and time" : {
+
+    },
+    "Date ranges may overlap. Each regimen keeps its own dose schedule and adjustments." : {
+
+    },
+    "Decreasing" : {
+
+    },
+    "Default" : {
+
+    },
+    "Delete" : {
+
+    },
+    "Delete %@" : {
+
+    },
+    "Delete data from iCloud" : {
+
+    },
+    "Delete data from iCloud?" : {
+
+    },
+    "Delete data from iCloud…" : {
+
+    },
+    "Delete regimen?" : {
+
+    },
+    "Deleting iCloud data…" : {
+
+    },
+    "Divigel prescribing information · Section 12.3" : {
+
+    },
+    "Done" : {
+
+    },
+    "Dose" : {
+
+    },
+    "Dose (mg)" : {
+
+    },
+    "Dose %@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Dose %1$@, %2$@"
+          }
+        }
+      }
+    },
+    "Dose date" : {
+
+    },
+    "Dose events" : {
+
+    },
+    "E2 is at its low" : {
+
+    },
+    "E2 is at its peak" : {
+
+    },
+    "E2 levels are currently at their highest. Open fembie to view your graph." : {
+
+    },
+    "E2 levels are currently at their lowest. Open fembie to view your graph." : {
+
+    },
+    "E2 rate-of-change is at its highest now. Open fembie to view your graph." : {
+
+    },
+    "E2 rate-of-change is at its lowest now. Open fembie to view your graph." : {
+
+    },
+    "Each label can contain up to 100 characters." : {
+
+    },
+    "Each point shows the average of that day's check-ins." : {
+
+    },
+    "Edit and copy this prompt, then attach the exported JSON when you send it." : {
+
+    },
+    "Edit injection side" : {
+
+    },
+    "Edit regimen" : {
+
+    },
+    "Effective from" : {
+
+    },
+    "Effective until" : {
+
+    },
+    "Enable push notifications" : {
+
+    },
+    "End date" : {
+
+    },
+    "Energy" : {
+
+    },
+    "Energy: %@" : {
+
+    },
+    "Enter a name and both scale labels, each up to 100 characters." : {
+
+    },
+    "Enter milligrams of estradiol, not the weight of the gel." : {
+
+    },
+    "Enter regimen" : {
+
+    },
+    "Enter the milligrams of estradiol contained in each gel application, not the weight of the gel." : {
+
+    },
+    "Ester" : {
+
+    },
+    "Estimate" : {
+
+    },
+    "Estimated estradiol" : {
+
+    },
+    "Estimated estradiol levels" : {
+
+    },
+    "Estimated estradiol rate of change" : {
+
+    },
+    "Estimated now · (pg/mL)/hour" : {
+
+    },
+    "Estimated progesterone" : {
+
+    },
+    "Estimated progesterone levels in ng/mL" : {
+
+    },
+    "Estimated stock remaining" : {
+
+    },
+    "Estimates include recorded history only, with untouched past doses assumed taken. Earlier doses and individual variability are not included." : {
+
+    },
+    "Estradiol" : {
+      "extractionState" : "manual"
+    },
+    "Estradiol gel" : {
+
+    },
+    "Estradiol injection" : {
+
+    },
+    "Estradiol model" : {
+
+    },
+    "Estradiol now · pg/mL" : {
+
+    },
+    "Estradiol per application (mg)" : {
+
+    },
+    "EstroGel prescribing information · Section 12.3" : {
+
+    },
+    "Event color" : {
+
+    },
+    "Existing data will be replaced" : {
+
+    },
+    "Experimental EUn SC estimate. This IM-derived model is not fitted to SC data or clinically validated. Carrier oil is not accounted for." : {
+
+    },
+    "Experimental EV SC: an approximation of an approximation. This IM-derived model assumes a 10% lower depot release rate; it is not fitted to SC data or clinically validated. Carrier oil is not accounted for." : {
+
+    },
+    "Experimental progesterone estimate: an approximation of an approximation, fitted to approximate readings from six postmenopausal women after one fasting 100 mg oral dose. The early fit is poor and its rates are unresolved. Adjustable doses, repeated dosing, and times outside 0.5–24 hours use unvalidated linear scaling, accumulation, and extrapolation. The assumed baseline is added once. Food effects and individual variability are not modeled. Oral capsules only; not applicable to rectal use. Not medical advice." : {
+
+    },
+    "Expired — excluded from future coverage" : {
+
+    },
+    "Expiry" : {
+
+    },
+    "Export data..." : {
+
+    },
+    "Export estimated graph values and wellbeing check-ins as JSON for analysis." : {
+
+    },
+    "Export levels and wellbeing…" : {
+
+    },
+    "fembie\nCopyright (c) 2026 fembie contributors,\n\nApp icon artwork by notaserval (mmryrbt@gmail.com), all rights reserved.\n\nfembie is an open source estradiol level-tracking app for transfemme individuals that uses an approximation model based on available scientific research to estimate the user's current estradiol levels and see how the speed-of-change and the levels themselves correlate with the user's wellbeing.\n\nfembie is in no way a medical app and nothing shown in it can be considered a medical recommendation. The estimation graphs are not real blood levels, both because the scientific research is very limited and the levels vary from one person to another, even with the same regimen.\n\nTherefore, the main developer and the contributors are not liable for any decisions users make based on the information provided by the app.\n\nAny contributions to fembie are welcome." : {
+
+    },
+    "fembie · Check-in" : {
+      "extractionState" : "manual"
+    },
+    "fembie · Dose reminder" : {
+      "extractionState" : "manual"
+    },
+    "fembie · Model estimate" : {
+      "extractionState" : "manual"
+    },
+    "fembie helps you record your regimen, explore estimated levels over time, and notice patterns in your wellbeing." : {
+
+    },
+    "fembie is an educational tracking and visualization tool. It is not a medical app, medical device, diagnostic tool, or source of medical advice. Its estimates are not measurements and must not be used to make treatment decisions." : {
+
+    },
+    "fembie is intended solely for personal recordkeeping and exploration of mathematical estimates. It is not intended to diagnose, prevent, monitor, or treat any medical condition, recommend treatment, or guide medication decisions.\n\nEstimated estradiol levels, projections, and rates of change are model outputs—not measurements of your blood or reliable predictions of your individual response. They may differ substantially from your actual levels. Scientific evidence is limited, and individuals may respond differently to the same regimen. Calibration using a lab result does not make subsequent estimates measured or medically reliable.\n\nWellbeing charts show recorded ratings alongside estimates. They do not establish causation, treatment effectiveness, or safety. User-entered lab results are records supplied by you; fembie does not independently verify them.\n\nDo not use this app to start, stop, or change medication, doses, injection timing, or medical care. Consult a qualified healthcare professional about treatment and laboratory testing. Do not disregard medical advice or delay seeking care because of information displayed here.\n\nThe app is provided “as is,” without warranties of accuracy, completeness, reliability, or fitness for a particular purpose, to the fullest extent permitted by law. To that same extent, the developer and contributors disclaim liability for loss, injury, or damage arising from use of, or reliance on, the app. Nothing in this notice excludes liability or rights that applicable law does not permit to be excluded." : {
+
+    },
+    "fembie stores and processes your data locally by default. Notifications are scheduled on your device.\n\nIf you manually enable iCloud Sync in Settings, your regimens, dose history, wellbeing check-ins, lab results, and saved preferences are also stored in your private iCloud account through Apple’s CloudKit service and synced to your other opted-in devices. Notification permission remains specific to each device.\n\nYou can turn off sync at any time. This stops future syncs; it does not delete data already stored on your devices or in iCloud. fembie does not send your data to an analytics or advertising service." : {
+
+    },
+    "First dose" : {
+
+    },
+    "First injection side" : {
+
+    },
+    "For example, Sleep quality" : {
+
+    },
+    "For example, Very poor" : {
+
+    },
+    "For example, Very restful" : {
+
+    },
+    "Formulation" : {
+
+    },
+    "g — concentration in mg/g" : {
+
+    },
+    "Generic gel approximation based on EstroGel and Divigel prescribing information." : {
+
+    },
+    "Get started" : {
+
+    },
+    "Green" : {
+
+    },
+    "Help" : {
+
+    },
+    "Hidden tabs" : {
+
+    },
+    "How do you feel today? Record your mood, libido, and energy in fembie." : {
+      "extractionState" : "manual"
+    },
+    "How do you feel?" : {
+
+    },
+    "I accept, I won’t use fembie as a medical advice app" : {
+
+    },
+    "iCloud" : {
+
+    },
+    "iCloud data deleted. Local data is kept." : {
+
+    },
+    "iCloud Sync" : {
+
+    },
+    "If fembie is useful to you, you can make a small, optional donation to support its development." : {
+
+    },
+    "Import and replace data" : {
+
+    },
+    "Import backup" : {
+
+    },
+    "Import complete" : {
+
+    },
+    "Import data..." : {
+
+    },
+    "Importing replaces existing regimen, injection, and check-in data." : {
+
+    },
+    "Increasing" : {
+
+    },
+    "Individual dose · %@ mg" : {
+
+    },
+    "Injection records" : {
+
+    },
+    "Injection records include scheduled and skipped doses." : {
+
+    },
+    "Injection side" : {
+
+    },
+    "Interval" : {
+
+    },
+    "Interval unit" : {
+
+    },
+    "Lab result saved" : {
+
+    },
+    "Lab results" : {
+
+    },
+    "Label at 0" : {
+
+    },
+    "Label at 10" : {
+
+    },
+    "Labs" : {
+
+    },
+    "Last synced" : {
+
+    },
+    "Latest E2: %@ %@, %@." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Latest E2: %1$@ %2$@, %3$@."
+          }
+        }
+      }
+    },
+    "Latest results" : {
+
+    },
+    "Lead unit" : {
+
+    },
+    "Left" : {
+      "extractionState" : "manual"
+    },
+    "Levels" : {
+
+    },
+    "Levels + Wellbeing" : {
+
+    },
+    "Levine & Watson (2000) · source study" : {
+
+    },
+    "Libido" : {
+
+    },
+    "Libido: %@" : {
+
+    },
+    "Loading check-ins…" : {
+
+    },
+    "Loading lab results…" : {
+
+    },
+    "Make a donation" : {
+
+    },
+    "Maximum" : {
+
+    },
+    "Medication" : {
+
+    },
+    "Medication details" : {
+
+    },
+    "Metric" : {
+
+    },
+    "mg per whole capsule" : {
+
+    },
+    "Minimum" : {
+
+    },
+    "MIT license · Copyright © 2025 alix" : {
+
+    },
+    "mL — concentration in mg/mL" : {
+
+    },
+    "Mode" : {
+
+    },
+    "Model information" : {
+
+    },
+    "Modeled estimates are not blood test measurements." : {
+
+    },
+    "Mood" : {
+
+    },
+    "Mood: %@" : {
+
+    },
+    "Move dose" : {
+
+    },
+    "Moved to" : {
+
+    },
+    "Name" : {
+
+    },
+    "Name or package label" : {
+
+    },
+    "New date and time" : {
+
+    },
+    "New regimen" : {
+
+    },
+    "Next" : {
+
+    },
+    "ng/mL" : {
+
+    },
+    "No check-ins yet" : {
+
+    },
+    "No E2 result is saved. Add an E2 result to apply calibration." : {
+
+    },
+    "No estimate available" : {
+
+    },
+    "No estradiol estimate yet" : {
+
+    },
+    "No lab results saved yet." : {
+
+    },
+    "No progesterone estimate yet" : {
+
+    },
+    "No saved regimen" : {
+
+    },
+    "No saved regimens" : {
+
+    },
+    "No scheduled doses" : {
+
+    },
+    "No stock added" : {
+
+    },
+    "Not a measurement of your hormone levels" : {
+
+    },
+    "Not a replacement for a clinician" : {
+
+    },
+    "Not medical advice" : {
+
+    },
+    "Notify me when…" : {
+
+    },
+    "Now" : {
+
+    },
+    "OK" : {
+
+    },
+    "One-time donation" : {
+
+    },
+    "Open hidden tabs from Settings. Settings always stays visible." : {
+
+    },
+    "Opening quantity" : {
+
+    },
+    "Opens a scrollable estradiol chart" : {
+
+    },
+    "Opens a scrollable estradiol rate of change chart" : {
+
+    },
+    "Opens a scrollable progesterone chart" : {
+
+    },
+    "Oral progesterone" : {
+
+    },
+    "Orange" : {
+
+    },
+    "Overlapping regimens are combined separately for each hormone. Estradiol and progesterone use different units and axes." : {
+
+    },
+    "P4 %@ ng/mL" : {
+
+    },
+    "Past fourteen days and next fourteen days. Dashed line shows projected levels." : {
+
+    },
+    "Period" : {
+
+    },
+    "pg/mL" : {
+
+    },
+    "pg/mL/hour" : {
+
+    },
+    "Pinch to zoom or use the zoom controls. Dashed line shows projected levels." : {
+
+    },
+    "Pinch to zoom the time scale, or use the zoom buttons. Swipe horizontally to explore the estimate." : {
+
+    },
+    "Pink" : {
+
+    },
+    "Please wait…" : {
+
+    },
+    "Preparing export…" : {
+
+    },
+    "Privacy notice" : {
+
+    },
+    "Progesterone" : {
+      "extractionState" : "manual"
+    },
+    "Progesterone · oral micronized capsule" : {
+
+    },
+    "Progesterone (ng/mL)" : {
+
+    },
+    "Progesterone is plotted on its own ng/mL axis and is never adjusted by an E2 lab result or used for E2 level alerts." : {
+
+    },
+    "Progesterone now · ng/mL" : {
+
+    },
+    "Projected progesterone" : {
+
+    },
+    "Provisional suggested injection side, %@" : {
+
+    },
+    "Purple" : {
+
+    },
+    "Push notifications" : {
+
+    },
+    "Quantity remaining now" : {
+
+    },
+    "Quantity unit" : {
+
+    },
+    "Rate of change · dE2/dt" : {
+
+    },
+    "Rating" : {
+
+    },
+    "Read the full privacy policy" : {
+
+    },
+    "Record" : {
+
+    },
+    "Record dose" : {
+
+    },
+    "Recorded injection side, %@" : {
+
+    },
+    "Records one dose without creating a recurring regimen. Past doses are recorded as taken; future doses are scheduled." : {
+
+    },
+    "Red" : {
+
+    },
+    "Reflect" : {
+
+    },
+    "Regimen" : {
+
+    },
+    "Regimen records" : {
+
+    },
+    "Regimen type" : {
+
+    },
+    "Regimens" : {
+
+    },
+    "Remaining stock" : {
+
+    },
+    "Remind me before a dose" : {
+
+    },
+    "Reminder time" : {
+
+    },
+    "Reminders follow upcoming doses over the next 90 days. Open fembie regularly to keep them up to date." : {
+
+    },
+    "Remove remaining stock" : {
+
+    },
+    "Remove remaining stock?" : {
+
+    },
+    "Remove remaining stock…" : {
+
+    },
+    "Reset all Stash stock and usage?" : {
+
+    },
+    "Reset local regimen data" : {
+
+    },
+    "Reset local regimen data?" : {
+
+    },
+    "Reset local regimen data..." : {
+
+    },
+    "Reset local wellbeing data" : {
+
+    },
+    "Reset local wellbeing data?" : {
+
+    },
+    "Reset local wellbeing data..." : {
+
+    },
+    "Reset Stash" : {
+
+    },
+    "Reset Stash…" : {
+
+    },
+    "Reset zoom" : {
+
+    },
+    "Resetting data…" : {
+
+    },
+    "Retry loading" : {
+
+    },
+    "Review Stash" : {
+
+    },
+    "Right" : {
+      "extractionState" : "manual"
+    },
+    "Route" : {
+
+    },
+    "Running low" : {
+
+    },
+    "Safety notice" : {
+
+    },
+    "Save" : {
+
+    },
+    "Save a check-in to see your ratings over time." : {
+
+    },
+    "Save a regimen to generate your dose schedule." : {
+
+    },
+    "Save a regimen to see it here." : {
+
+    },
+    "Save check-in" : {
+
+    },
+    "Save lab result" : {
+
+    },
+    "Saved check-ins" : {
+
+    },
+    "Saving…" : {
+
+    },
+    "Scale labels" : {
+
+    },
+    "Scheduled dose" : {
+
+    },
+    "Selected file" : {
+
+    },
+    "Selected time" : {
+
+    },
+    "Selected value" : {
+
+    },
+    "Send Stash notifications" : {
+
+    },
+    "Settings" : {
+
+    },
+    "Show 3 more" : {
+
+    },
+    "Show all" : {
+
+    },
+    "Show more future doses…" : {
+
+    },
+    "Show more past doses…" : {
+
+    },
+    "Show tutorial again" : {
+
+    },
+    "Shows mood, libido, and energy on a zero to ten scale" : {
+
+    },
+    "Side not recorded" : {
+
+    },
+    "Skipped" : {
+
+    },
+    "Stash" : {
+
+    },
+    "Stash lots" : {
+
+    },
+    "Stash reminders" : {
+
+    },
+    "Stash warnings" : {
+
+    },
+    "Suggested side · provisional" : {
+
+    },
+    "Support fembie" : {
+
+    },
+    "Sync Now" : {
+
+    },
+    "Sync regimens, dose history, wellbeing check-ins, lab results, and preferences with your private iCloud account while fembie is open. Enable this on each device. If the same entry changes on two devices, the version already in iCloud wins. Turning sync off keeps your data on this device and in iCloud." : {
+
+    },
+    "Syncing…" : {
+
+    },
+    "Taken" : {
+
+    },
+    "Teal" : {
+
+    },
+    "Test" : {
+
+    },
+    "The amount and currency are shown by Apple before you confirm. Donations are processed as an in-app purchase." : {
+
+    },
+    "The graph appears when an estimate is available." : {
+
+    },
+    "The rate-of-change is the highest" : {
+
+    },
+    "The rate-of-change is the lowest" : {
+
+    },
+    "This experimental model combines published population summaries from postmenopausal women. It has not been clinically validated. Dose scaling beyond the studied 0.25–1 mg range and predictions of peaks or rates of change are extrapolations. Endogenous baseline cannot be separated reliably from the source data." : {
+
+    },
+    "This is only a donation. It does not unlock features, remove limits, or change anything in the app." : {
+
+    },
+    "This permanently deletes all fembie data stored in your iCloud account and turns off sync on this device. Local data is kept. Turn off sync on your other devices to prevent them from uploading data again. This cannot be undone." : {
+
+    },
+    "This permanently deletes all your wellbeing check-ins, including mood, libido, and energy history. This cannot be undone." : {
+
+    },
+    "This permanently deletes the regimen and its dose history. This action cannot be undone." : {
+
+    },
+    "This permanently deletes your saved regimen and all dose history and adjustments, and cancels its level alerts and dose reminders. This cannot be undone." : {
+
+    },
+    "Time" : {
+
+    },
+    "Time taken" : {
+
+    },
+    "Time zone" : {
+
+    },
+    "Track injection side" : {
+
+    },
+    "Track injection sides" : {
+
+    },
+    "Track wellbeing" : {
+
+    },
+    "Type" : {
+
+    },
+    "Uncovered intake records" : {
+
+    },
+    "Unit" : {
+
+    },
+    "Update regimen" : {
+
+    },
+    "Usage without allocated stock" : {
+
+    },
+    "Use a 0–10 scale. New metrics and their labels are stored when you save a check-in." : {
+
+    },
+    "Use fembie in three simple stages." : {
+
+    },
+    "Use latest E2 result for levels calibration" : {
+
+    },
+    "Uses only the estradiol dose applied. Brand, application site and area, washing, skin absorption, and individual differences can substantially change actual levels. Genital application is not represented." : {
+
+    },
+    "Validating and importing…" : {
+
+    },
+    "Value" : {
+
+    },
+    "View fembie on GitHub" : {
+
+    },
+    "Visible time range" : {
+
+    },
+    "Visible window: %@ days" : {
+
+    },
+    "Warn when medication is expiring" : {
+
+    },
+    "Warnings and reminders" : {
+
+    },
+    "Watch the graph" : {
+
+    },
+    "Wellbeing" : {
+
+    },
+    "Wellbeing data" : {
+
+    },
+    "Wellbeing markers" : {
+
+    },
+    "Wellbeing ratings, including custom metrics, at recorded check-in times on a zero to ten scale" : {
+
+    },
+    "You can also add lab results to adjust your graph, or create custom metrics to make fembie fit the way you track." : {
+
+    },
+    "Your current regimens, injection records and check-ins will be replaced. This cannot be undone." : {
+
+    },
+    "Your regimen, injection, and check-in data was imported." : {
+
+    },
+    "Zoom in" : {
+
+    },
+    "Zoom out" : {
+
+    }
+  },
+  "version" : "1.0"
+}

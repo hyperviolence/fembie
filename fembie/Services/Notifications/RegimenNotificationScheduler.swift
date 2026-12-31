@@ -63,7 +63,7 @@ final class RegimenNotificationScheduler: RegimenNotificationScheduling {
 
     nonisolated static func request(for event: RegimenNotificationEvent) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = "fembie · Dose reminder"
+        content.title = String(localized: "fembie · Dose reminder")
         content.body = contentBody(for: event)
         content.sound = .default
         var calendar = Calendar(identifier: .gregorian)
