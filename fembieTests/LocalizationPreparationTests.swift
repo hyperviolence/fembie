@@ -28,7 +28,7 @@ struct LocalizationPreparationTests {
 
     @Test func activeLanguageLocalizesDynamicDisplayLabels() {
         let expected = ["de": "Links", "ru": "Левая", "sv": "Vänster"]
-        let language = Locale.preferredLanguages.first.map { String($0.prefix(2)) }
+        let language = Bundle.main.preferredLocalizations.first.map { String($0.prefix(2)) }
         if let language, let label = expected[language] {
             #expect(InjectionSide.left.label == label)
         }
