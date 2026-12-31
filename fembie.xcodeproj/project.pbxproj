@@ -214,6 +214,9 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				de,
+				ru,
+				sv,
 				Base,
 			);
 			mainGroup = 32EC6E3A307003F400EF8343;

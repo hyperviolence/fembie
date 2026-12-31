@@ -58,7 +58,8 @@ final class RegimenNotificationScheduler: RegimenNotificationScheduling {
     }
 
     nonisolated static func contentBody(for event: RegimenNotificationEvent) -> String {
-        "You have a dose scheduled for \(event.injectionAt.formatted(date: .abbreviated, time: .shortened)). Open fembie to review your regimen."
+        let doseTime = event.injectionAt.formatted(date: .abbreviated, time: .shortened)
+        return String(localized: "You have a dose scheduled for \(doseTime). Open fembie to review your regimen.")
     }
 
     nonisolated static func request(for event: RegimenNotificationEvent) -> UNNotificationRequest {

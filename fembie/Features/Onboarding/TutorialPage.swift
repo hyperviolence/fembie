@@ -10,10 +10,10 @@ enum TutorialPage: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .welcome: "Welcome to fembie"
-        case .disclaimer: "A clear boundary"
-        case .overview: "How fembie works"
-        case .extras: "Lab results and custom metrics"
+        case .welcome: String(localized: "Welcome to fembie")
+        case .disclaimer: String(localized: "A clear boundary")
+        case .overview: String(localized: "How fembie works")
+        case .extras: String(localized: "Lab results and custom metrics")
         }
     }
 

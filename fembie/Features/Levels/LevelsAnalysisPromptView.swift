@@ -3,7 +3,7 @@ import UIKit
 
 struct LevelsAnalysisPromptView: View {
     @Environment(\.dismiss) private var dismiss
-    @State private var prompt = """
+    @State private var prompt = String(localized: """
         Analyze the attached fembie JSON export for possible relationships between hormone levels and wellbeing. \
         The estradiol and progesterone values are model estimates, not blood measurements. Values after \
         forecastStartsAfter are forecasts. Progesterone is an approximation of an approximation and is not \
@@ -13,7 +13,7 @@ struct LevelsAnalysisPromptView: View {
         support them. Consider missing data, sample timing, small sample sizes, trends, and alternative explanations. \
         Clearly distinguish observations from hypotheses and avoid treating correlation as causation. State the \
         limits of the data and any uncertainty. Do not treat forecasts as observed outcomes or provide medical advice.
-        """
+        """)
     @State private var copied = false
 
     var body: some View {
