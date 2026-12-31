@@ -165,7 +165,7 @@ struct LevelsViewModelStateTests {
         }
 
         let model = LevelsViewModel(calculator: Calculator())
-        let lab = LabResult(id: UUID(), test: .e2, value: 100, recordedAt: now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 100, recordedAt: now)
         let old = Task {
             await model.refresh(input: LevelsPredictionInput(
                 regimen: try regimen(dose: 1),

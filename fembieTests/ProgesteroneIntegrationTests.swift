@@ -114,7 +114,7 @@ struct ProgesteroneIntegrationTests {
         #expect(original.map(\.timestamp) == mixed.map(\.timestamp))
         #expect(original.map(\.estradiolPicogramsPerMilliliter) == mixed.map(\.estradiolPicogramsPerMilliliter))
         #expect(LevelsPredictionCalculator.model(for: try progesterone()) == nil)
-        let lab = LabResult(id: UUID(), test: .e2, value: 155, recordedAt: now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 155, recordedAt: now)
         let calibrated = try await calculator.predict(regimens: [estradiolPoints], now: now, calibrationResult: lab)
         let calibratedMixed = try await calculator.predict(regimens: [estradiolPoints, progesterone()],
                                                            now: now, calibrationResult: lab)

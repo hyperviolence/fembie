@@ -53,8 +53,9 @@ final class LevelNotificationScheduler: LevelNotificationScheduling {
     }
 
     /// Keep the earliest alerts, reserving at least one slot for the daily check-in reminder.
-    nonisolated static func upcomingEvents(_ events: [LevelNotificationEvent], otherPendingCount: Int,
-                               now: Date) -> [LevelNotificationEvent] {
+    nonisolated static func upcomingEvents(
+        _ events: [LevelNotificationEvent], otherPendingCount: Int, now: Date
+    ) -> [LevelNotificationEvent] {
         let upcoming = events.filter { $0.timestamp > now }.sorted {
             if $0.timestamp == $1.timestamp { return $0.id < $1.id }
             return $0.timestamp < $1.timestamp

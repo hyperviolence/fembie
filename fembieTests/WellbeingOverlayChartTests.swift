@@ -16,7 +16,9 @@ struct WellbeingOverlayChartTests {
         let metricID = try #require(checkIn.customRatings.first?.id)
         filter.setCustomMetric(id: metricID, isVisible: isVisible)
         let renderer = ImageRenderer(content:
-            WellbeingOverlayChart(checkIns: [checkIn], dateRange: start...start.addingTimeInterval(7200), filter: filter)
+                WellbeingOverlayChart(
+                    checkIns: [checkIn], dateRange: start...start.addingTimeInterval(7200), filter: filter
+                )
                 .frame(width: 200, height: 100)
                 .background(.white)
                 .environment(\.colorScheme, .light)
@@ -33,9 +35,9 @@ struct WellbeingOverlayChartTests {
         let color = series.color.resolve(in: EnvironmentValues())
         var matches = 0
         // A rating of 7 sits 30% down from the top of the 0–10 plot.
-        for y in 27...33 {
-            for x in 97...103 {
-                let offset = y * context.bytesPerRow + x * 4
+        for row in 27...33 {
+            for column in 97...103 {
+                let offset = row * context.bytesPerRow + column * 4
                 if abs(Double(pixels[offset]) / 255 - Double(color.red)) < 0.08,
                    abs(Double(pixels[offset + 1]) / 255 - Double(color.green)) < 0.08,
                    abs(Double(pixels[offset + 2]) / 255 - Double(color.blue)) < 0.08 {
@@ -43,8 +45,7 @@ struct WellbeingOverlayChartTests {
                 }
             }
         }
-        if isVisible { #expect(matches > 5) }
-        else { #expect(matches == 0) }
+        if isVisible { #expect(matches > 5) } else { #expect(matches == 0) }
     }
 
     @Test func checkInMarkersUseRecordedTimeInsteadOfMidnight() throws {
@@ -70,13 +71,13 @@ struct WellbeingOverlayChartTests {
             let pixels = try #require(context.data).assumingMemoryBound(to: UInt8.self)
             let pink = Color.pink.resolve(in: EnvironmentValues())
             var markerXs: [Int] = []
-            for y in 45...55 {
-                for x in 0..<image.width {
-                    let offset = y * context.bytesPerRow + x * 4
+            for row in 45...55 {
+                for column in 0..<image.width {
+                    let offset = row * context.bytesPerRow + column * 4
                     if abs(Double(pixels[offset]) / 255 - Double(pink.red)) < 0.08,
                        abs(Double(pixels[offset + 1]) / 255 - Double(pink.green)) < 0.08,
                        abs(Double(pixels[offset + 2]) / 255 - Double(pink.blue)) < 0.08 {
-                        markerXs.append(x)
+                        markerXs.append(column)
                     }
                 }
             }

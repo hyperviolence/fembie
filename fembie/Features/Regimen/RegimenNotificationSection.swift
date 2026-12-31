@@ -16,7 +16,12 @@ struct RegimenNotificationSection: View {
             }
         } footer: {
             if model.preferences.enabled {
-                Text("Reminders follow upcoming doses over the next 90 days. Open fembie regularly to keep them up to date.")
+                Text(
+                    """
+                    Reminders follow upcoming doses over the next 90 days. Open fembie regularly to keep them up \
+                    to date.
+                    """
+                )
             }
             if let message = model.message { Text(message) }
         }

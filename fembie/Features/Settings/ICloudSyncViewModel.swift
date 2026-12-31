@@ -28,7 +28,8 @@ final class ICloudSyncViewModel {
         self.repository = repository
         self.settings = settings
         self.transport = transport
-        self.checkpointURL = checkpointURL ?? URL.applicationSupportDirectory.appending(path: "iCloudSync/checkpoint.json")
+        self.checkpointURL =
+            checkpointURL ?? URL.applicationSupportDirectory.appending(path: "iCloudSync/checkpoint.json")
         enabled = settings.bool(forKey: "iCloudSyncEnabled")
     }
 
@@ -143,7 +144,8 @@ final class ICloudSyncViewModel {
     }
 
     private func writeCheckpoint(_ checkpoint: SyncCheckpoint) throws {
-        try FileManager.default.createDirectory(at: checkpointURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(
+            at: checkpointURL.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(checkpoint).write(to: checkpointURL, options: .atomic)
     }
 }

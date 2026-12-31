@@ -46,8 +46,7 @@ struct FembieApp: App {
                     guard !Task.isCancelled else { return }
                     while !Task.isCancelled {
                         await cloudSync.sync()
-                        do { try await Task.sleep(for: .seconds(30)) }
-                        catch { return }
+                        do { try await Task.sleep(for: .seconds(30)) } catch { return }
                     }
                 }
                 .task(id: scenePhase) {
@@ -59,11 +58,13 @@ struct FembieApp: App {
                     await regimenModel.load()
                     await checkInModel.reloadCheckIns()
                     await labResultsModel.load(force: true)
-                    labResultsModel.useLatestE2ResultForCalibration = UserDefaults.standard.bool(forKey: "useLatestE2ResultForLevelsCalibration")
+                    labResultsModel.useLatestE2ResultForCalibration = UserDefaults.standard.bool(
+                        forKey: "useLatestE2ResultForLevelsCalibration")
                     let decoder = JSONDecoder()
                     notifications.preferences = UserDefaults.standard.data(forKey: "levelsNotificationPreferences")
                         .flatMap { try? decoder.decode(LevelsNotificationPreferences.self, from: $0) } ?? .init()
-                    regimenNotifications.preferences = UserDefaults.standard.data(forKey: "regimenNotificationPreferences")
+                    regimenNotifications.preferences =
+                        UserDefaults.standard.data(forKey: "regimenNotificationPreferences")
                         .flatMap { try? decoder.decode(RegimenNotificationPreferences.self, from: $0) } ?? .init()
                     checkInReminder.preferences = UserDefaults.standard.data(forKey: "checkInReminderPreferences")
                         .flatMap { try? decoder.decode(CheckInReminderPreferences.self, from: $0) } ?? .init()
@@ -86,8 +87,7 @@ struct FembieApp: App {
                     while !Task.isCancelled {
                         await regimenNotifications.refresh(regimens: regimenModel.regimens)
                         guard regimenNotifications.preferences.enabled else { return }
-                        do { try await Task.sleep(for: .seconds(60)) }
-                        catch { return }
+                        do { try await Task.sleep(for: .seconds(60)) } catch { return }
                     }
                 }
                 .task(id: CheckInReminderInput(preferences: checkInReminder.preferences,
@@ -99,19 +99,20 @@ struct FembieApp: App {
                     prediction: LevelsPredictionInput(regimens: regimenModel.regimens,
                         isActive: scenePhase == .active,
                         calibrationEnabled: labResultsModel.useLatestE2ResultForCalibration,
-                        calibrationResult: labResultsModel.useLatestE2ResultForCalibration ? labResultsModel.latestE2Result : nil),
+                            calibrationResult: labResultsModel.useLatestE2ResultForCalibration
+                                ? labResultsModel.latestE2Result : nil),
                     preferences: notifications.preferences)) {
                     guard scenePhase == .active else { return }
                     if !regimenModel.hasLoaded { await regimenModel.load() }
                     guard !Task.isCancelled else { return }
                     let input = LevelsPredictionInput(regimens: regimenModel.regimens,
                         calibrationEnabled: labResultsModel.useLatestE2ResultForCalibration,
-                        calibrationResult: labResultsModel.useLatestE2ResultForCalibration ? labResultsModel.latestE2Result : nil)
+                        calibrationResult: labResultsModel.useLatestE2ResultForCalibration
+                            ? labResultsModel.latestE2Result : nil)
                     while !Task.isCancelled {
                         await notifications.refresh(input: input)
                         guard notifications.preferences.enabled else { return }
-                        do { try await Task.sleep(for: .seconds(60)) }
-                        catch { return }
+                        do { try await Task.sleep(for: .seconds(60)) } catch { return }
                     }
                 }
 

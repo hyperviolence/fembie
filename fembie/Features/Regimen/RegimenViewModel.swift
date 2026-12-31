@@ -121,8 +121,11 @@ final class RegimenViewModel {
             let draft = try makeDraft()
             let regimen = try schedule.extending(draft, through: schedule.horizon(for: draft, now: now))
             try await repository.save(regimen)
-            if let index = regimens.firstIndex(where: { $0.id == regimen.id }) { regimens[index] = regimen }
-            else { regimens.append(regimen) }
+            if let index = regimens.firstIndex(where: { $0.id == regimen.id }) {
+                regimens[index] = regimen
+            } else {
+                regimens.append(regimen)
+            }
             regimens.sort { $0.effectiveFrom < $1.effectiveFrom }
             editingRegimenID = regimen.id
             loadError = nil
@@ -380,7 +383,8 @@ extension RegimenViewModel {
         let parts = text.components(separatedBy: separator)
         guard parts.count <= 2, parts.contains(where: { !$0.isEmpty }),
               parts.allSatisfy({ $0.allSatisfy { $0.isASCII && $0.isNumber } }) else { return nil }
-        let strategy = FloatingPointParseStrategy(format: FloatingPointFormatStyle<Double>.number.locale(locale), lenient: false)
+        let strategy = FloatingPointParseStrategy(
+            format: FloatingPointFormatStyle<Double>.number.locale(locale), lenient: false)
         return try? strategy.parse(text)
     }
 }

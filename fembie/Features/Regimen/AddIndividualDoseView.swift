@@ -79,7 +79,12 @@ struct AddIndividualDoseView: View {
                     }
                     .pickerStyle(.navigationLink)
                 } footer: {
-                    Text("Records one dose without creating a recurring regimen. Past doses are recorded as taken; future doses are scheduled.")
+                    Text(
+                        """
+                        Records one dose without creating a recurring regimen. Past doses are recorded as taken; \
+                        future doses are scheduled.
+                        """
+                    )
                 }
                 if substance == .estradiol, ester == .estradiolGel {
                     Text("Enter milligrams of estradiol, not the weight of the gel.")

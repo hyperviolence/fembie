@@ -23,7 +23,8 @@ actor TestCloudSyncTransport: CloudSyncTransport {
         snapshot = SyncSnapshot()
     }
 
-    func exchange(local: SyncSnapshot, baseline: SyncSnapshot, account: String?) async throws -> (SyncSnapshot, String) {
+    func exchange(local: SyncSnapshot, baseline: SyncSnapshot,
+                  account: String?) async throws -> (SyncSnapshot, String) {
         calls += 1
         if shouldFail { throw SyncError.unavailable }
         guard account == nil || account == "test-account" else { throw SyncError.accountChanged }

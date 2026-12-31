@@ -22,7 +22,9 @@ struct IndividualDoseTests {
         #expect(added.adjustment == .confirmed)
         #expect(added.doseMilligramsOfEster == 2.5)
         #expect(model.regimens.count == 1)
-        #expect(model.regimens.first?.injectionEvents.filter { !$0.isIndividual }.map(\.id) == original.injectionEvents.map(\.id))
+        #expect(
+            model.regimens.first?.injectionEvents.filter { !$0.isIndividual }.map(\.id)
+                == original.injectionEvents.map(\.id))
         #expect(model.visibleEvents.contains { $0.id == added.id })
         await model.load()
         #expect(model.loadError == nil)
@@ -43,14 +45,17 @@ struct IndividualDoseTests {
         #expect(decoded.regimens.first?.injectionEvents.first(where: { $0.isIndividual })?.id == added.id)
         let snapshot = try await repository.syncSnapshot()
         try snapshot.validate()
-        #expect(try snapshot.values(Regimen.self, prefix: "regimen/").first?.injectionEvents.first(where: { $0.isIndividual })?.id == added.id)
+        #expect(
+            try snapshot.values(Regimen.self, prefix: "regimen/").first?.injectionEvents.first(where: {
+                $0.isIndividual
+            })?.id == added.id)
     }
 
     @Test func offScheduleAndOutsideRangeDosesSurviveExtension() throws {
         let start = Date(timeIntervalSince1970: 1_800_000_000)
         var regimen = try Regimen(id: UUID(), ester: EstradiolType.estradiolEnanthate.displayName,
                                   doseMilligramsOfEster: 5, route: .intramuscular, intervalHours: 168,
-                                  effectiveFrom: start, effectiveUntil: start.addingTimeInterval(86400), timeZoneIdentifier: "UTC")
+            effectiveFrom: start, effectiveUntil: start.addingTimeInterval(86400), timeZoneIdentifier: "UTC")
         let doses = [-3600.0, 1200, 172800].map {
             InjectionEvent(id: UUID(), regimenID: regimen.id, scheduledAt: start.addingTimeInterval($0),
                            doseMilligramsOfEster: 2, isIndividual: true)
@@ -66,7 +71,8 @@ struct IndividualDoseTests {
         let event = InjectionEvent(id: UUID(), regimenID: UUID(), scheduledAt: .now, doseMilligramsOfEster: 5)
         var object = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(event)) as? [String: Any])
         object.removeValue(forKey: "isIndividual")
-        let decoded = try JSONDecoder().decode(InjectionEvent.self, from: JSONSerialization.data(withJSONObject: object))
+        let decoded = try JSONDecoder().decode(
+            InjectionEvent.self, from: JSONSerialization.data(withJSONObject: object))
         #expect(!decoded.isIndividual)
         #expect(decoded.id == event.id)
     }
@@ -102,7 +108,7 @@ struct IndividualDoseTests {
         let now = Date(timeIntervalSince1970: 1_800_000_000)
         var regimen = try Regimen(id: UUID(), ester: EstradiolType.estradiolEnanthate.displayName,
                                   doseMilligramsOfEster: 5, route: .intramuscular, intervalHours: 168,
-                                  effectiveFrom: now.addingTimeInterval(-86400), effectiveUntil: nil, timeZoneIdentifier: "UTC")
+            effectiveFrom: now.addingTimeInterval(-86400), effectiveUntil: nil, timeZoneIdentifier: "UTC")
         let calculator = LevelsPredictionCalculator()
         let baseline = try await calculator.predict(regimen: regimen, now: now)
         let past = InjectionEvent(id: UUID(), regimenID: regimen.id, scheduledAt: now.addingTimeInterval(-3600),

@@ -39,7 +39,10 @@ struct FembieTests {
         let end = start.addingTimeInterval(3 * 86400)
         let result = try InjectionSchedule().extending(regimen(until: end), through: end)
         #expect(result.injectionEvents.count == 3)
-        #expect(result.injectionEvents.map(\.scheduledAt) == [start, start.addingTimeInterval(86400), start.addingTimeInterval(2 * 86400)])
+        #expect(
+            result.injectionEvents.map(\.scheduledAt) == [
+                start, start.addingTimeInterval(86400), start.addingTimeInterval(2 * 86400)
+            ])
     }
 
     @Test func scheduleBoundsWorkBeforeAllocation() throws {
@@ -75,9 +78,12 @@ struct FembieTests {
         let end = start.addingTimeInterval(7 * value.intervalHours * 3600)
         #expect(try schedule.extending(value, through: end).injectionEvents.count == 8)
         let bounded = try regimen(until: start.addingTimeInterval(Double(InjectionSchedule.maximumEventCount) * 86400))
-        #expect(try schedule.eventCount(for: bounded, through: bounded.effectiveUntil ?? start) == InjectionSchedule.maximumEventCount)
+        #expect(
+            try schedule.eventCount(for: bounded, through: bounded.effectiveUntil ?? start)
+                == InjectionSchedule.maximumEventCount)
         #expect(throws: (any Error).self) {
-            try schedule.eventCount(for: regimen(), through: start.addingTimeInterval(Double(InjectionSchedule.maximumEventCount) * 86400))
+            try schedule.eventCount(
+                for: regimen(), through: start.addingTimeInterval(Double(InjectionSchedule.maximumEventCount) * 86400))
         }
     }
 

@@ -5,7 +5,6 @@ import SwiftUI
         .environment(CheckInViewModel(repository: FileTrackingRepository()))
 }
 
-
 struct AddWellbeingMetricView: View {
     @Environment(CheckInViewModel.self) private var model
     @Environment(\.dismiss) private var dismiss

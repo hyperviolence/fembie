@@ -52,8 +52,7 @@ struct RegimenView: View {
 
                 // Refresh while active; a phase change cancels this task.
                 while !Task.isCancelled {
-                    do { try await Task.sleep(for: .seconds(30)) }
-                    catch { return }
+                    do { try await Task.sleep(for: .seconds(30)) } catch { return }
                     model.refreshTime()
                 }
             }

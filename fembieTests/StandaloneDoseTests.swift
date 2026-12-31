@@ -39,7 +39,9 @@ struct StandaloneDoseTests {
         try await DataImporter(repository: destination).importData(file.data)
         let imported = try #require(try await destination.regimens().first)
         #expect(!imported.isRecurring)
-        #expect(try InjectionSchedule().extending(imported, through: now.addingTimeInterval(86400 * 365)).injectionEvents.count == 1)
+        #expect(
+            try InjectionSchedule().extending(imported, through: now.addingTimeInterval(86400 * 365)).injectionEvents
+                .count == 1)
         let snapshot = try await repository.syncSnapshot()
         try snapshot.validate()
         #expect(try snapshot.values(Regimen.self, prefix: "regimen/").first?.individualDoseOnly == true)

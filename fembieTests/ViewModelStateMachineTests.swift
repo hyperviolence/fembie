@@ -75,7 +75,7 @@ struct ViewModelStateMachineTests {
         #expect(!model.isBusy)
     }
 
-    @Test func labLoadFailureRecoversAndEqualDatesHaveDeterministicIDOrdering() async {
+    @Test func labLoadFailureRecoversAndEqualDatesHaveDeterministicIDOrdering() async throws {
         let repository = TestTrackingRepository()
         await repository.configure(failReads: true)
         let model = LabResultsViewModel(repository: repository)
@@ -84,11 +84,11 @@ struct ViewModelStateMachineTests {
         #expect(!model.isBusy)
 
         let date = Date(timeIntervalSince1970: 100)
-        let firstID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
-        let secondID = UUID(uuidString: "00000000-0000-0000-0000-000000000002")!
+        let firstID = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000001"))
+        let secondID = try #require(UUID(uuidString: "00000000-0000-0000-0000-000000000002"))
         await repository.seed(labResults: [
-            LabResult(id: secondID, test: .e2, value: 2, unit: "pg/mL", recordedAt: date),
-            LabResult(id: firstID, test: .e2, value: 1, unit: "pg/mL", recordedAt: date)
+            LabResult(id: secondID, test: .estradiol, value: 2, unit: "pg/mL", recordedAt: date),
+            LabResult(id: firstID, test: .estradiol, value: 1, unit: "pg/mL", recordedAt: date)
         ])
         await repository.configure()
         await model.load()
@@ -104,7 +104,7 @@ struct ViewModelStateMachineTests {
         let save = Task { await model.save() }
         while !model.isBusy { await Task.yield() }
         await model.save()
-        await model.delete(LabResult(id: UUID(), test: .e2, value: 1, unit: "pg/mL", recordedAt: .now))
+        await model.delete(LabResult(id: UUID(), test: .estradiol, value: 1, unit: "pg/mL", recordedAt: .now))
         await model.load()
         await save.value
 
@@ -126,7 +126,8 @@ struct ViewModelStateMachineTests {
             == CheckInReminderPreferences())
         #expect(LevelsNotificationViewModel(settings: defaults, scheduler: TestLevelNotificationScheduler()).preferences
             == LevelsNotificationPreferences())
-        #expect(RegimenNotificationViewModel(settings: defaults, scheduler: TestRegimenNotificationScheduler()).preferences
+        #expect(
+            RegimenNotificationViewModel(settings: defaults, scheduler: TestRegimenNotificationScheduler()).preferences
             == RegimenNotificationPreferences())
 
         let lab = LabResultsViewModel(repository: TestTrackingRepository(), settings: defaults)

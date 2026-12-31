@@ -75,11 +75,12 @@ struct ValerateIntegrationTests {
         let combined = try await calculator.predict(regimens: [valerate, enanthate], now: now)
         let current = try #require(combined.first { $0.timestamp == now })
         let doses = [DoseAdministration(timestamp: start, milligramsOfEster: 4)]
-        let ev = try ValerateIntramuscularModel().predict(doses: doses, at: [now])[0]
+        let valeratePrediction = try ValerateIntramuscularModel().predict(doses: doses, at: [now])[0]
         let een = try EnanthateIntramuscularModel().predict(doses: doses, at: [now])[0]
         #expect(abs(current.estradiolPicogramsPerMilliliter
-            - ev.estradiolPicogramsPerMilliliter - een.estradiolPicogramsPerMilliliter) < 1e-9)
+            - valeratePrediction.estradiolPicogramsPerMilliliter - een.estradiolPicogramsPerMilliliter) < 1e-9)
         #expect(abs(current.rateOfChangePicogramsPerMilliliterPerHour
-            - ev.rateOfChangePicogramsPerMilliliterPerHour - een.rateOfChangePicogramsPerMilliliterPerHour) < 1e-9)
+            - valeratePrediction.rateOfChangePicogramsPerMilliliterPerHour
+            - een.rateOfChangePicogramsPerMilliliterPerHour) < 1e-9)
     }
 }

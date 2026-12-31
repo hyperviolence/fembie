@@ -48,7 +48,7 @@ struct DataExportTests {
         #expect((object["regimens"] as? [Any])?.isEmpty == true)
         #expect((object["injectionEvents"] as? [Any])?.isEmpty == true)
         #expect((object["checkIns"] as? [Any])?.isEmpty == true)
-        #expect(String(decoding: file.data, as: UTF8.self).contains("\n"))
+        #expect(String(data: file.data, encoding: .utf8)?.contains("\n") == true)
     }
 
     @Test func exportedFilenameIncludesDateAndTime() async throws {

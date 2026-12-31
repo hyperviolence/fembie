@@ -3,7 +3,8 @@ import EstradiolPK
 
 /// Finds every local turning point, rather than just the largest value in the window.
 nonisolated struct LevelEventDetector {
-    func events(in points: [PredictionPoint], kinds: Set<LevelNotificationKind>, after now: Date) -> [LevelNotificationEvent] {
+    func events(in points: [PredictionPoint], kinds: Set<LevelNotificationKind>, after now: Date)
+        -> [LevelNotificationEvent] {
         let points = points.sorted { $0.timestamp < $1.timestamp }
         guard points.count >= 3, points.allSatisfy({
             $0.estradiolPicogramsPerMilliliter.isFinite && $0.rateOfChangePicogramsPerMilliliterPerHour.isFinite

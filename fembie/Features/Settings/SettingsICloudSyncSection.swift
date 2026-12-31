@@ -33,7 +33,13 @@ struct SettingsICloudSyncSection: View {
                 }
                 Button("Cancel", role: .cancel) { }
             } message: {
-                Text("This permanently deletes all fembie data stored in your iCloud account and turns off sync on this device. Local data is kept. Turn off sync on your other devices to prevent them from uploading data again. This cannot be undone.")
+                Text(
+                    """
+                    This permanently deletes all fembie data stored in your iCloud account and turns off sync on \
+                    this device. Local data is kept. Turn off sync on your other devices to prevent them from \
+                    uploading data again. This cannot be undone.
+                    """
+                )
             }
             if model.isDeleting {
                 ProgressView("Deleting iCloud data…")
@@ -47,7 +53,14 @@ struct SettingsICloudSyncSection: View {
         } header: {
             Text("iCloud")
         } footer: {
-            Text("Sync regimens, dose history, wellbeing check-ins, lab results, and preferences with your private iCloud account while fembie is open. Enable this on each device. If the same entry changes on two devices, the version already in iCloud wins. Turning sync off keeps your data on this device and in iCloud.")
+            Text(
+                """
+                Sync regimens, dose history, wellbeing check-ins, lab results, and preferences with your private \
+                iCloud account while fembie is open. Enable this on each device. If the same entry changes on \
+                two devices, the version already in iCloud wins. Turning sync off keeps your data on this device \
+                and in iCloud.
+                """
+            )
         }
     }
 }

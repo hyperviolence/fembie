@@ -22,7 +22,9 @@ actor CloudKitSyncTransport: CloudSyncTransport {
         }
     }
 
-    func exchange(local: SyncSnapshot, baseline: SyncSnapshot, account: String?) async throws -> (SyncSnapshot, String) {
+    func exchange(
+        local: SyncSnapshot, baseline: SyncSnapshot, account: String?
+    ) async throws -> (SyncSnapshot, String) {
         let container = CKContainer(identifier: "iCloud.com.hyperviolet.fembie")
         guard try await container.accountStatus() == .available else { throw SyncError.unavailable }
         let user = try await container.userRecordID().recordName

@@ -77,6 +77,7 @@ struct InjectionEventRow: View {
             RecordInjectionSideView(model: model, event: event)
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Dose \(event.scheduledAt.formatted(date: .abbreviated, time: .shortened)), \(status.title)")
+        .accessibilityLabel(
+            "Dose \(event.scheduledAt.formatted(date: .abbreviated, time: .shortened)), \(status.title)")
     }
 }

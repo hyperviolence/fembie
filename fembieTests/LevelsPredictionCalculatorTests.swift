@@ -55,9 +55,9 @@ struct LevelsPredictionCalculatorTests {
         for (color, band) in bands {
             let resolved = color.resolve(in: EnvironmentValues())
             var matchingPixels = 0
-            for y in Int(band.lowerBound * Double(image.height))...Int(band.upperBound * Double(image.height)) {
-                for x in (image.width / 3)...(image.width * 2 / 3) {
-                    let offset = y * context.bytesPerRow + x * 4
+            for row in Int(band.lowerBound * Double(image.height))...Int(band.upperBound * Double(image.height)) {
+                for column in (image.width / 3)...(image.width * 2 / 3) {
+                    let offset = row * context.bytesPerRow + column * 4
                     if abs(Double(pixels[offset]) / 255 - Double(resolved.red)) < 0.08,
                        abs(Double(pixels[offset + 1]) / 255 - Double(resolved.green)) < 0.08,
                        abs(Double(pixels[offset + 2]) / 255 - Double(resolved.blue)) < 0.08 {
@@ -77,7 +77,8 @@ struct LevelsPredictionCalculatorTests {
         let points = try await LevelsPredictionCalculator().predict(regimen: input, now: now)
         let current = try #require(points.first { $0.timestamp == now })
         let expected = try EnanthateIntramuscularModel().predict(
-            doses: [DoseAdministration(timestamp: start.addingTimeInterval(9 * 86_400), milligramsOfEster: 4)], at: [now])
+            doses: [DoseAdministration(timestamp: start.addingTimeInterval(9 * 86_400), milligramsOfEster: 4)],
+            at: [now])
         #expect(abs(current.estradiolPicogramsPerMilliliter - expected[0].estradiolPicogramsPerMilliliter) < 1e-9)
         #expect(points.count == 673)
     }

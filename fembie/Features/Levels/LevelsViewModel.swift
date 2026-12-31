@@ -98,7 +98,11 @@ final class LevelsViewModel {
                                                       alignSamplesToHour: false, horizon: horizon)
                 guard !Task.isCancelled, revision == requestRevision else { return }
                 if let lab = input.calibrationResult {
-                    updatedCalibrationMessage = "Adjusted using the E2 result from \(lab.recordedAt.formatted(date: .abbreviated, time: .shortened))."
+                    updatedCalibrationMessage =
+                        """
+                        Adjusted using the E2 result \
+                        from \(lab.recordedAt.formatted(date: .abbreviated, time: .shortened)).
+                        """
                 } else if input.calibrationEnabled {
                     updatedCalibrationMessage = "No E2 result is saved. Add an E2 result to apply calibration."
                 } else {
@@ -120,7 +124,7 @@ final class LevelsViewModel {
             message = "Could not calculate estimated levels: \(error.localizedDescription)"
         }
     }
-    
+
     func selectPoint(nearestTo timestamp: Date?) {
         selectedProgesterone = timestamp.flatMap { date in
             progesteronePoints.min {

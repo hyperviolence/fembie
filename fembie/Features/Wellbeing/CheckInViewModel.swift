@@ -58,11 +58,11 @@ final class CheckInViewModel {
     }
     @ObservationIgnored private let repository: any TrackingRepository
     @ObservationIgnored private var hasLoadedCheckIns = false
-    
+
     init(repository: any TrackingRepository) {
         self.repository = repository
     }
-    
+
     func loadCheckIns() async {
         guard !isBusy, !hasLoadedCheckIns else { return }
         isBusy = true
@@ -83,7 +83,8 @@ final class CheckInViewModel {
 
     func saveCheckIn(date: Date, mood: Double, libido: Double, energy: Double) async {
         guard !isBusy else {
-            saveError = isSaving ? "A check-in is already being saved." : "Check-ins are still loading. Please try again."
+            saveError =
+                isSaving ? "A check-in is already being saved." : "Check-ins are still loading. Please try again."
             return
         }
         isBusy = true
@@ -114,7 +115,7 @@ final class CheckInViewModel {
     func resetData() async throws {
         guard !isBusy else {
             throw NSError(domain: "CheckInViewModel", code: 1,
-                          userInfo: [NSLocalizedDescriptionKey: "Your check-ins are still being updated. Please try again."])
+                userInfo: [NSLocalizedDescriptionKey: "Your check-ins are still being updated. Please try again."])
         }
         isBusy = true
         defer { isBusy = false }

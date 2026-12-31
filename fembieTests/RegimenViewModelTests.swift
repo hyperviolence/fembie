@@ -6,7 +6,8 @@ import Testing
 struct RegimenViewModelTests {
     private let now = Date(timeIntervalSince1970: 1_700_000_000)
 
-    private func model(repository: TestTrackingRepository, locale: Locale = Locale(identifier: "en_US")) -> RegimenViewModel {
+    private func model(repository: TestTrackingRepository, locale: Locale = Locale(identifier: "en_US"))
+        -> RegimenViewModel {
         let now = now
         let model = RegimenViewModel(repository: repository, locale: locale, clock: { now })
         model.dose = "2"
@@ -183,7 +184,8 @@ struct RegimenViewModelTests {
         #expect((model.savedRegimen?.injectionEvents.count ?? 0) > oldCount)
         #expect(model.savedRegimen?.injectionEvents.first?.id == original.id)
         #expect(model.savedRegimen?.injectionEvents.first?.adjustment == .skipped)
-        #expect(try await repository.regimens().first?.injectionEvents.count == model.savedRegimen?.injectionEvents.count)
+        #expect(
+            try await repository.regimens().first?.injectionEvents.count == model.savedRegimen?.injectionEvents.count)
     }
 
     @Test func failedLoadAllowsSavingReplacement() async {

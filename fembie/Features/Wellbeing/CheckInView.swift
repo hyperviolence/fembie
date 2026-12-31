@@ -7,7 +7,7 @@ struct CheckInView: View {
     @State private var libido = 5.0
     @State private var energy = 5.0
     @State private var date: Date = Date()
-    
+
     @Environment(CheckInViewModel.self) private var model
 
     var body: some View {
@@ -101,7 +101,9 @@ struct CheckInView: View {
                             "Libido": Color.purple,
                             "Energy": Color.orange
                         ])
-                        .chartXScale(domain: firstDate.addingTimeInterval(-43_200)...lastDate.addingTimeInterval(43_200))
+                        .chartXScale(
+                            domain: firstDate.addingTimeInterval(-43_200)...lastDate.addingTimeInterval(43_200)
+                        )
                         .chartYScale(domain: 0...10)
                         .chartYAxis {
                             AxisMarks(values: [0, 2, 4, 6, 8, 10])

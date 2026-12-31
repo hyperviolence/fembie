@@ -5,7 +5,7 @@ nonisolated struct LevelsPredictionInput: Equatable, Sendable {
     let regimens: [Regimen]
     var isActive = true
     var calibrationEnabled = false
-    var calibrationResult: LabResult? = nil
+    var calibrationResult: LabResult?
 
     init(regimens: [Regimen], isActive: Bool = true, calibrationEnabled: Bool = false,
          calibrationResult: LabResult? = nil) {
@@ -38,10 +38,11 @@ nonisolated struct LevelsPredictionInput: Equatable, Sendable {
             && left.intervalHours == right.intervalHours && left.effectiveFrom == right.effectiveFrom
             && left.effectiveUntil == right.effectiveUntil
             && left.injectionEvents.count == right.injectionEvents.count
-            && zip(left.injectionEvents, right.injectionEvents).allSatisfy { a, b in
-                a.id == b.id && a.regimenID == b.regimenID && a.scheduledAt == b.scheduledAt
-                    && a.doseMilligramsOfEster == b.doseMilligramsOfEster && a.adjustment == b.adjustment
-                    && a.isIndividual == b.isIndividual
+            && zip(left.injectionEvents, right.injectionEvents).allSatisfy { first, second in
+                first.id == second.id && first.regimenID == second.regimenID && first.scheduledAt == second.scheduledAt
+                    && first.doseMilligramsOfEster == second.doseMilligramsOfEster
+                    && first.adjustment == second.adjustment
+                    && first.isIndividual == second.isIndividual
             }
     }
 }

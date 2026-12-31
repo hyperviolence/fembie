@@ -35,7 +35,8 @@ struct TransdermalGelIntegrationTests {
         var regimen = try Regimen(id: UUID(), ester: EstradiolType.estradiolGel.displayName,
             doseMilligramsOfEster: 1, route: .transdermal, intervalHours: 24,
             effectiveFrom: start, effectiveUntil: nil, timeZoneIdentifier: "UTC")
-        #expect(LevelsPredictionCalculator.model(for: regimen)?.modelIdentifier == TransdermalGelModel().modelIdentifier)
+        #expect(
+            LevelsPredictionCalculator.model(for: regimen)?.modelIdentifier == TransdermalGelModel().modelIdentifier)
         for route in EstradiolRoute.allCases where route != .transdermal {
             regimen.route = route
             #expect(LevelsPredictionCalculator.model(for: regimen) == nil)
@@ -74,7 +75,7 @@ struct TransdermalGelIntegrationTests {
             doseMilligramsOfEster: 1, route: .transdermal, intervalHours: 12,
             effectiveFrom: start, effectiveUntil: nil, timeZoneIdentifier: "UTC")
         let now = start.addingTimeInterval(4 * 3_600)
-        let lab = LabResult(id: UUID(), test: .e2, value: 42, unit: "pg/mL", recordedAt: now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 42, unit: "pg/mL", recordedAt: now)
         let points = try await LevelsPredictionCalculator().predict(regimen: regimen, now: now, calibrationResult: lab)
         let current = try #require(points.first { $0.timestamp == now })
         #expect(abs(current.estradiolPicogramsPerMilliliter - 42) < 1e-10)
