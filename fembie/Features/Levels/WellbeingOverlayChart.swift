@@ -40,8 +40,7 @@ struct WellbeingOverlayChart: View {
                 }
                 var line = Path()
                 for (positionIndex, position) in positions.enumerated() {
-                    if positionIndex == 0 { line.move(to: position) }
-                    else { line.addLine(to: position) }
+                    if positionIndex == 0 { line.move(to: position) } else { line.addLine(to: position) }
                 }
                 context.stroke(line, with: .color(series.1), lineWidth: 2)
                 for position in positions {
@@ -70,8 +69,7 @@ struct WellbeingOverlayChart: View {
                 }
                 var line = Path()
                 for (index, position) in positions.enumerated() {
-                    if index == 0 { line.move(to: position) }
-                    else { line.addLine(to: position) }
+                    if index == 0 { line.move(to: position) } else { line.addLine(to: position) }
                 }
                 context.stroke(line, with: .color(series.color), style: StrokeStyle(lineWidth: 2, dash: [4, 3]))
                 for position in positions {
@@ -86,7 +84,9 @@ struct WellbeingOverlayChart: View {
             }
         }
         .clipped()
-        .accessibilityLabel("Wellbeing ratings, including custom metrics, at recorded check-in times on a zero to ten scale")
+        .accessibilityLabel(
+            "Wellbeing ratings, including custom metrics, at recorded check-in times on a zero to ten scale"
+        )
         .accessibilityValue(visibleCheckIns.map { filter.accessibilitySummary(for: $0) }
             .filter { !$0.isEmpty }.joined(separator: ". "))
     }

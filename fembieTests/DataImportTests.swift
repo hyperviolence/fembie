@@ -56,9 +56,9 @@ struct DataImportTests {
     }
 
     @Test func acceptsLegacyVersionOneWithoutMetadata() async throws {
-        let legacy = """
+        let legacy = Data("""
         {"regimens":[],"injectionEvents":[],"checkIns":[]}
-        """.data(using: .utf8) ?? Data()
+        """.utf8)
 
         let export = try DataImportValidator().decodeAndValidate(legacy)
 
@@ -87,9 +87,9 @@ struct DataImportTests {
     }
 
     @Test func acceptsLegacyVersionOneWithNoRegimen() throws {
-        let legacy = """
+        let legacy = Data("""
         {"regimen":null,"injectionEvents":[],"checkIns":[]}
-        """.data(using: .utf8) ?? Data()
+        """.utf8)
 
         let export = try DataImportValidator().decodeAndValidate(legacy)
 
@@ -97,9 +97,9 @@ struct DataImportTests {
     }
 
     @Test func rejectsAmbiguousSingularAndPluralRegimens() throws {
-        let ambiguous = """
+        let ambiguous = Data("""
         {"regimen":null,"regimens":[],"injectionEvents":[],"checkIns":[]}
-        """.data(using: .utf8) ?? Data()
+        """.utf8)
 
         #expect(throws: DataImportError.invalidJSON) {
             try DataImportValidator().decodeAndValidate(ambiguous)
@@ -107,9 +107,9 @@ struct DataImportTests {
     }
 
     @Test func rejectsUnknownFields() {
-        let data = """
+        let data = Data("""
         {"formatVersion":1,"regimens":[],"injectionEvents":[],"checkIns":[],"script":"payload"}
-        """.data(using: .utf8) ?? Data()
+        """.utf8)
 
         #expect(throws: DataImportError.unexpectedField("script")) {
             try DataImportValidator().decodeAndValidate(data)
@@ -117,9 +117,9 @@ struct DataImportTests {
     }
 
     @Test func rejectsFutureFormatVersions() {
-        let data = """
+        let data = Data("""
         {"formatVersion":6,"regimens":[],"injectionEvents":[],"checkIns":[]}
-        """.data(using: .utf8) ?? Data()
+        """.utf8)
 
         #expect(throws: DataImportError.unsupportedFormatVersion(6)) {
             try DataImportValidator().decodeAndValidate(data)
@@ -129,7 +129,7 @@ struct DataImportTests {
     @Test func rejectsInvalidDomainValuesWithoutWriting() async throws {
         let destination = TestTrackingRepository(regimens: [try regimen()])
         let originalID = try #require(await destination.regimens().first?.id)
-        let data = """
+        let data = Data("""
         {
           "formatVersion": 1,
           "regimens": [],
@@ -142,7 +142,7 @@ struct DataImportTests {
             "energy": 5
           }]
         }
-        """.data(using: .utf8) ?? Data()
+        """.utf8)
 
         await #expect(throws: DataImportError.invalidValue) {
             try await DataImporter(repository: destination).importData(data)

@@ -49,7 +49,7 @@ struct RegimenListSection: View {
                 Task { await model.deleteRegimen(regimen) }
             }
             Button("Cancel", role: .cancel) { }
-        } message: { regimen in
+        } message: { _ in
             Text("This permanently deletes the regimen and its dose history. This action cannot be undone.")
         }
     }
@@ -63,7 +63,12 @@ private struct RegimenListRow: View {
         HStack {
             VStack(alignment: .leading) {
                 Text(regimen.ester).bold()
-                Text("\(regimen.doseMilligramsOfEster.formatted(.number.precision(.fractionLength(0...2)))) mg every \((regimen.intervalHours / 24).formatted(.number.precision(.fractionLength(0...2)))) days")
+                Text(
+                    """
+                    \(regimen.doseMilligramsOfEster.formatted(.number.precision(.fractionLength(0...2)))) \
+                    mg every \((regimen.intervalHours / 24).formatted(.number.precision(.fractionLength(0...2)))) days
+                    """
+                )
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 StashCoverageLabel(regimen: regimen)

@@ -73,16 +73,18 @@ struct LevelsView: View {
         .task(id: LevelsPredictionInput(regimens: regimenModel.regimens,
                                        isActive: scenePhase == .active,
                                        calibrationEnabled: labResultsModel.useLatestE2ResultForCalibration,
-                                       calibrationResult: labResultsModel.useLatestE2ResultForCalibration ? labResultsModel.latestE2Result : nil)) {
+                calibrationResult: labResultsModel.useLatestE2ResultForCalibration
+                    ? labResultsModel.latestE2Result : nil)
+        ) {
             let input = LevelsPredictionInput(regimens: regimenModel.regimens,
                                              isActive: scenePhase == .active,
                                        calibrationEnabled: labResultsModel.useLatestE2ResultForCalibration,
-                                       calibrationResult: labResultsModel.useLatestE2ResultForCalibration ? labResultsModel.latestE2Result : nil)
+                calibrationResult: labResultsModel.useLatestE2ResultForCalibration
+                    ? labResultsModel.latestE2Result : nil)
             guard input.isActive else { return }
             while !Task.isCancelled {
                 await model.refresh(input: input)
-                do { try await Task.sleep(for: .seconds(60)) }
-                catch { return }
+                do { try await Task.sleep(for: .seconds(60)) } catch { return }
             }
         }
     }

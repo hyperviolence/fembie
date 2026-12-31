@@ -7,9 +7,9 @@ nonisolated enum EstradiolType: String, Identifiable, CaseIterable {
     case estradiolGel = "eg"
     case estradiolOral = "eo"
     case estradiolPatch = "ep"
-    
+
     var id: Self { self }
-    
+
     var displayName: String {
         switch self {
         case .estradiolEnanthate: "Estradiol Enanthate (EEn)"
@@ -20,7 +20,7 @@ nonisolated enum EstradiolType: String, Identifiable, CaseIterable {
         case .estradiolPatch: "Estradiol Patch"
         }
     }
-    
+
 }
 
 nonisolated enum EstradiolRoute: String, Identifiable, CaseIterable, Decodable, Encodable {
@@ -30,9 +30,9 @@ nonisolated enum EstradiolRoute: String, Identifiable, CaseIterable, Decodable, 
     case oral = "oral"
     case sublingual = "sublingual"
     case patch = "patch"
-    
+
     var id: Self { self }
-    
+
     var displayName: String {
         switch self {
         case .subcutaneous: "Subcutaneous (subq)"

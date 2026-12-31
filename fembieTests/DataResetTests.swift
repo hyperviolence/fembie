@@ -19,7 +19,7 @@ struct DataResetTests {
         let repository = FileTrackingRepository(baseURL: directory)
         let saved = try regimen()
         let checkIn = CheckIn(id: UUID(), recordedAt: now, mood: 3, libido: 4, energy: 5)
-        let lab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: now)
         try await repository.save(saved)
         try await repository.save(try #require(saved.injectionEvents.first))
         try await repository.save(checkIn)
@@ -55,7 +55,7 @@ struct DataResetTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let repository = FileTrackingRepository(baseURL: directory)
         let saved = try regimen()
-        let lab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: now)
         try await repository.save(saved)
         try await repository.save(lab)
         let model = CheckInViewModel(repository: repository)

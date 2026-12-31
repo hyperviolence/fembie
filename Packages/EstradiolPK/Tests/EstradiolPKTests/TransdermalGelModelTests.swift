@@ -71,18 +71,20 @@ struct TransdermalGelModelTests {
         let second = DoseAdministration(timestamp: origin.addingTimeInterval(12 * 3_600), milligramsOfEster: 0.5)
         let dates = [48.0, 8, 24, 24].map { origin.addingTimeInterval($0 * 3_600) }
         let combined = try model.predict(doses: [second, first], at: dates)
-        let a = try model.predict(doses: [first], at: dates)
-        let b = try model.predict(doses: [second], at: dates)
+        let firstResult = try model.predict(doses: [first], at: dates)
+        let secondResult = try model.predict(doses: [second], at: dates)
         #expect(combined.map(\.timestamp) == dates)
         for index in dates.indices {
             #expect(abs(combined[index].estradiolPicogramsPerMilliliter
-                - a[index].estradiolPicogramsPerMilliliter - b[index].estradiolPicogramsPerMilliliter) < 1e-10)
+                - firstResult[index].estradiolPicogramsPerMilliliter
+                - secondResult[index].estradiolPicogramsPerMilliliter) < 1e-10)
             #expect(abs(combined[index].rateOfChangePicogramsPerMilliliterPerHour
-                - a[index].rateOfChangePicogramsPerMilliliterPerHour
-                - b[index].rateOfChangePicogramsPerMilliliterPerHour) < 1e-10)
+                - firstResult[index].rateOfChangePicogramsPerMilliliterPerHour
+                - secondResult[index].rateOfChangePicogramsPerMilliliterPerHour) < 1e-10)
         }
         let double = try model.predict(doses: [first, first], at: dates)
-        #expect(abs(double[0].estradiolPicogramsPerMilliliter - 2 * a[0].estradiolPicogramsPerMilliliter) < 1e-10)
+        #expect(abs(double[0].estradiolPicogramsPerMilliliter
+            - 2 * firstResult[0].estradiolPicogramsPerMilliliter) < 1e-10)
     }
 
     @Test func accumulatesThenWashesOutWithoutNegativeLevels() throws {

@@ -3,7 +3,9 @@ import SwiftUI
 struct RegimenFormSection: View {
     @Bindable var model: RegimenViewModel
     let onSaved: () -> Void
-    private let enabledTypes: Set<EstradiolType> = [.estradiolEnanthate, .estradiolValerate, .estradiolUndecyclate, .estradiolGel]
+    private let enabledTypes: Set<EstradiolType> = [
+        .estradiolEnanthate, .estradiolValerate, .estradiolUndecyclate, .estradiolGel
+    ]
     private let enabledRoutes: Set<EstradiolRoute> = [.intramuscular, .subcutaneous, .transdermal]
 
     var body: some View {
@@ -15,11 +17,11 @@ struct RegimenFormSection: View {
             }
             .disabled(model.isEditing)
             if model.selectedSubstance == .estradiol {
-            Picker("Formulation", selection: $model.selectedEster) {
-                ForEach(EstradiolType.allCases.filter { enabledTypes.contains($0) }) { ester in
-                    Text(ester.displayName).tag(ester)
+                Picker("Formulation", selection: $model.selectedEster) {
+                    ForEach(EstradiolType.allCases.filter { enabledTypes.contains($0) }) { ester in
+                        Text(ester.displayName).tag(ester)
+                    }
                 }
-            }
             } else {
                 LabeledContent("Formulation", value: RegimenSubstance.progesteroneFormulation)
                 ProgesteroneModelNotice()
@@ -38,11 +40,11 @@ struct RegimenFormSection: View {
             }
             .pickerStyle(.navigationLink)
             if model.selectedSubstance == .estradiol {
-            Picker("Route", selection: $model.selectedRoute) {
-                ForEach(EsterRoutes.getRoutes(ester: model.selectedEster).filter { enabledRoutes.contains($0) }) { route in
-                    Text(route.displayName).tag(route)
+                Picker("Route", selection: $model.selectedRoute) {
+                    ForEach(EsterRoutes.getRoutes(ester: model.selectedEster).filter { enabledRoutes.contains($0) }) {
+                        Text($0.displayName).tag($0)
+                    }
                 }
-            }
             if model.selectedEster == .estradiolUndecyclate, model.selectedRoute == .subcutaneous {
                 UndecylateSubcutaneousNotice()
             }
@@ -84,8 +86,11 @@ struct RegimenFormSection: View {
         } header: {
             Text(model.isEditing ? "Edit regimen" : "New regimen")
         } footer: {
-            if let message = model.validationMessage { Text(message) }
-            else { Text("Date ranges may overlap. Each regimen keeps its own dose schedule and adjustments.") }
+            if let message = model.validationMessage {
+                Text(message)
+            } else {
+                Text("Date ranges may overlap. Each regimen keeps its own dose schedule and adjustments.")
+            }
         }
         .disabled(model.isBusy)
     }

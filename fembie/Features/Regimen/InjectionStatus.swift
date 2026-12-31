@@ -3,7 +3,7 @@ import SwiftUI
 
 nonisolated enum InjectionStatus {
     case upcoming, assumedTaken, confirmed, skipped, moved
-    
+
     var color: Color {
         switch self {
         case .upcoming: .orange

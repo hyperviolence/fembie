@@ -80,8 +80,10 @@ nonisolated struct DataExporter: Sendable {
         self.repository = repository
     }
 
-    func makeFile(exportedAt: Date = Date(), calendar: Calendar = .current,
-                  appVersion: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) async throws -> DataExportFile {
+    func makeFile(
+        exportedAt: Date = Date(), calendar: Calendar = .current,
+        appVersion: String? = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
+    ) async throws -> DataExportFile {
         let export = try await repository.exportTrackingData(appVersion: appVersion, now: exportedAt)
         let encoder = JSONEncoder()
         // Reference-epoch seconds preserve the exact Date Double, unlike ISO strings.

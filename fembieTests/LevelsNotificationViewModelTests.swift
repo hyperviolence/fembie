@@ -58,7 +58,7 @@ struct LevelsNotificationViewModelTests {
         #expect(model.scheduledCount == 0)
     }
 
-    @Test func deniedPermissionTurnsOffMasterToggleAndClearsPendingAlerts() async throws {
+    @Test func deniedPermissionDisablesNotificationsAndClearsPendingAlerts() async throws {
         let (settings, name) = try settings()
         defer { settings.removePersistentDomain(forName: name) }
         let scheduler = TestLevelNotificationScheduler()
@@ -111,7 +111,7 @@ struct LevelsNotificationViewModelTests {
         await model.refresh(input: LevelsPredictionInput(regimen: input), now: now)
         let corrected = scheduler.events
         #expect(corrected != original)
-        let futureLab = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: now.addingTimeInterval(86_400))
+        let futureLab = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: now.addingTimeInterval(86_400))
         await model.refresh(input: LevelsPredictionInput(regimen: input, calibrationEnabled: true,
             calibrationResult: futureLab), now: now)
         #expect(scheduler.events == corrected)

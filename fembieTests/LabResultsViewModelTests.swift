@@ -4,6 +4,15 @@ import Testing
 
 @MainActor
 struct LabResultsViewModelTests {
+    @Test func legacyLabTestNamesRemainCompatible() throws {
+        let decoder = JSONDecoder()
+        let encoder = JSONEncoder()
+        #expect(try decoder.decode(LabTest.self, from: Data("\"E2\"".utf8)) == .estradiol)
+        #expect(try decoder.decode(LabTest.self, from: Data("\"LH\"".utf8)) == .luteinizingHormone)
+        #expect(String(data: try encoder.encode(LabTest.estradiol), encoding: .utf8) == "\"E2\"")
+        #expect(String(data: try encoder.encode(LabTest.luteinizingHormone), encoding: .utf8) == "\"LH\"")
+    }
+
     @Test func allTestTypesPersistWithValuesUnitsAndTimestamps() async throws {
         let directory = URL.temporaryDirectory.appending(path: "LabResultsTests-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -29,7 +38,7 @@ struct LabResultsViewModelTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let repository = FileTrackingRepository(baseURL: directory)
         for index in 0..<8 {
-            try await repository.save(LabResult(id: UUID(), test: .e2, value: Double(index),
+            try await repository.save(LabResult(id: UUID(), test: .estradiol, value: Double(index),
                                                recordedAt: Date(timeIntervalSince1970: Double(index))))
         }
         let model = LabResultsViewModel(repository: repository)
@@ -47,7 +56,7 @@ struct LabResultsViewModelTests {
 
     @Test func repeatedLoadsDoNotReadTheRepositoryAgainAfterInitialLoad() async {
         let repository = TestTrackingRepository()
-        await repository.seed(labResults: [LabResult(id: UUID(), test: .e2, value: 100, recordedAt: .now)])
+        await repository.seed(labResults: [LabResult(id: UUID(), test: .estradiol, value: 100, recordedAt: .now)])
         let model = LabResultsViewModel(repository: repository)
 
         await model.load()
@@ -74,7 +83,7 @@ struct LabResultsViewModelTests {
         }
         #expect(try await repository.labResults().isEmpty)
         await #expect(throws: (any Error).self) {
-            try await repository.save(LabResult(id: UUID(), test: .e2, value: .infinity, recordedAt: .now))
+            try await repository.save(LabResult(id: UUID(), test: .estradiol, value: .infinity, recordedAt: .now))
         }
     }
 
@@ -96,7 +105,7 @@ struct LabResultsViewModelTests {
         let directory = URL.temporaryDirectory.appending(path: "LabResultsTests-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
         let repository = FileTrackingRepository(baseURL: directory)
-        let first = LabResult(id: UUID(), test: .lh, value: 5, recordedAt: .now)
+        let first = LabResult(id: UUID(), test: .luteinizingHormone, value: 5, recordedAt: .now)
         try await repository.save(first)
         let model = LabResultsViewModel(repository: repository, locale: Locale(identifier: "en_US"))
         await model.load()
@@ -115,8 +124,8 @@ struct LabResultsViewModelTests {
 
     @Test func selectingATestAutomaticallySelectsItsFixedUnit() {
         let model = LabResultsViewModel(repository: FileTrackingRepository())
-        let expected: [(LabTest, String)] = [(.e2, "pg/mL"), (.testosterone, "ng/dL"),
-                                           (.lh, "mIU/mL"), (.shbg, "nmol/L")]
+        let expected: [(LabTest, String)] = [(.estradiol, "pg/mL"), (.testosterone, "ng/dL"),
+                                           (.luteinizingHormone, "mIU/mL"), (.shbg, "nmol/L")]
         for (test, unit) in expected {
             model.test = test
             #expect(model.unit == unit)
@@ -130,7 +139,7 @@ struct LabResultsViewModelTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let model = LabResultsViewModel(repository: FileTrackingRepository(baseURL: directory),
                                         locale: Locale(identifier: "en_US"))
-        model.test = .e2
+        model.test = .estradiol
         model.unit = "pmol/L"
         model.value = "100"
         await model.save()
@@ -146,7 +155,8 @@ struct LabResultsViewModelTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let historical = Data("""
-        [{"id":"00000000-0000-0000-0000-000000000001","test":"Testosterone","value":2.5,"unit":"nmol/L","recordedAt":1234}]
+        [{"id":"00000000-0000-0000-0000-000000000001","test":"Testosterone",
+          "value":2.5,"unit":"nmol/L","recordedAt":1234}]
         """.utf8)
         try historical.write(to: directory.appending(path: "labResults.json"))
         let model = LabResultsViewModel(repository: FileTrackingRepository(baseURL: directory),
@@ -167,7 +177,7 @@ struct LabResultsViewModelTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let repository = FileTrackingRepository(baseURL: directory)
         for index in 0..<4 {
-            try await repository.save(LabResult(id: UUID(), test: .e2, value: Double(index),
+            try await repository.save(LabResult(id: UUID(), test: .estradiol, value: Double(index),
                                                recordedAt: Date(timeIntervalSince1970: Double(index))))
         }
         let model = LabResultsViewModel(repository: repository)
@@ -207,7 +217,7 @@ struct LabResultsViewModelTests {
         let directory = URL.temporaryDirectory.appending(path: "LabResultsTests-\(UUID())")
         defer { try? FileManager.default.removeItem(at: directory) }
         let repository = FileTrackingRepository(baseURL: directory)
-        let result = LabResult(id: UUID(), test: .e2, value: 200, recordedAt: .now)
+        let result = LabResult(id: UUID(), test: .estradiol, value: 200, recordedAt: .now)
         try await repository.save(result)
         let model = LabResultsViewModel(repository: repository)
         await model.load()

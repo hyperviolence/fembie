@@ -15,9 +15,13 @@ public struct DoseAdministration: Sendable {
 public struct PredictionPoint: Sendable {
     public let timestamp: Date
     public let estradiolPicogramsPerMilliliter: Double
+    // Preserve the public API name.
+    // swiftlint:disable:next identifier_name
     public let rateOfChangePicogramsPerMilliliterPerHour: Double
 
     public init(timestamp: Date, estradiolPicogramsPerMilliliter: Double,
+                // Preserve the public initializer label.
+                // swiftlint:disable:next identifier_name
                 rateOfChangePicogramsPerMilliliterPerHour: Double) {
         self.timestamp = timestamp
         self.estradiolPicogramsPerMilliliter = estradiolPicogramsPerMilliliter

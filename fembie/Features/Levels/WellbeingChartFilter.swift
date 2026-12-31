@@ -12,8 +12,7 @@ struct WellbeingChartFilter: Equatable {
     }
 
     mutating func setCustomMetric(id: UUID, isVisible: Bool) {
-        if isVisible { hiddenCustomIDs.remove(id) }
-        else { hiddenCustomIDs.insert(id) }
+        if isVisible { hiddenCustomIDs.remove(id) } else { hiddenCustomIDs.insert(id) }
     }
 
     func accessibilitySummary(for checkIn: CheckIn) -> String {

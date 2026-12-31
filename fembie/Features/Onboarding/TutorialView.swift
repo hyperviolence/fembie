@@ -133,13 +133,29 @@ private struct TutorialPageView: View {
     private var pageDescription: some View {
         switch page {
         case .welcome:
-            Text("fembie helps you record your regimen, explore estimated levels over time, and notice patterns in your wellbeing.")
+            Text(
+                """
+                fembie helps you record your regimen, explore estimated levels over time, and notice patterns in \
+                your wellbeing.
+                """
+            )
         case .disclaimer:
-            Text("fembie is an educational tracking and visualization tool. It is not a medical app, medical device, diagnostic tool, or source of medical advice. Its estimates are not measurements and must not be used to make treatment decisions.")
+            Text(
+                """
+                fembie is an educational tracking and visualization tool. It is not a medical app, medical \
+                device, diagnostic tool, or source of medical advice. Its estimates are not measurements and \
+                must not be used to make treatment decisions.
+                """
+            )
         case .overview:
             Text("Use fembie in three simple stages.")
         case .extras:
-            Text("You can also add lab results to adjust your graph, or create custom metrics to make fembie fit the way you track.")
+            Text(
+                """
+                You can also add lab results to adjust your graph, or create custom metrics to make fembie fit \
+                the way you track.
+                """
+            )
         }
     }
 

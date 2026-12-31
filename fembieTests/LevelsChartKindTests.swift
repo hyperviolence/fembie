@@ -18,7 +18,7 @@ struct LevelsChartKindTests {
 
     @Test func detailInputPartitionsHormonesAndRestrictsCalibrationToE2() throws {
         let (estradiol, progesterone) = try regimens()
-        let lab = LabResult(id: UUID(), test: .e2, value: 155, unit: "pg/mL", recordedAt: now)
+        let lab = LabResult(id: UUID(), test: .estradiol, value: 155, unit: "pg/mL", recordedAt: now)
         let input = LevelsPredictionInput(regimens: [estradiol, progesterone],
                                           calibrationEnabled: true, calibrationResult: lab)
         let progesteroneInput = LevelsChartKind.progesterone.input(from: input)

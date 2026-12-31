@@ -17,12 +17,12 @@ struct FileTrackingRepositoryTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let repository = FileTrackingRepository(baseURL: url)
         #expect(try await repository.labResults().isEmpty)
-        let result = LabResult(id: UUID(), test: .e2, value: 200.5,
+        let result = LabResult(id: UUID(), test: .estradiol, value: 200.5,
                                recordedAt: Date(timeIntervalSince1970: 1_700_000_000.125))
         try await repository.save(result)
         #expect(try await repository.labResults() == [result])
 
-        let updated = LabResult(id: result.id, test: .e2, value: 250.75,
+        let updated = LabResult(id: result.id, test: .estradiol, value: 250.75,
                                 recordedAt: result.recordedAt.addingTimeInterval(60))
         try await repository.save(updated)
         #expect(try await repository.labResults() == [updated])
@@ -34,8 +34,8 @@ struct FileTrackingRepositoryTests {
         defer { try? FileManager.default.removeItem(at: url) }
         let repository = FileTrackingRepository(baseURL: url)
         let date = Date(timeIntervalSince1970: 1_700_000_000)
-        let first = LabResult(id: UUID(), test: .lh, value: 5, recordedAt: date)
-        let second = LabResult(id: UUID(), test: .lh, value: 5, recordedAt: date)
+        let first = LabResult(id: UUID(), test: .luteinizingHormone, value: 5, recordedAt: date)
+        let second = LabResult(id: UUID(), test: .luteinizingHormone, value: 5, recordedAt: date)
         try await repository.save(first)
         try await repository.save(second)
 
@@ -70,7 +70,7 @@ struct FileTrackingRepositoryTests {
         let url = directory()
         defer { try? FileManager.default.removeItem(at: url) }
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
-        let invalid = LabResult(id: UUID(), test: .e2, value: -200,
+        let invalid = LabResult(id: UUID(), test: .estradiol, value: -200,
                                 recordedAt: Date(timeIntervalSince1970: 1_700_000_000))
         let valid = LabResult(id: UUID(), test: .shbg, value: 50, recordedAt: invalid.recordedAt)
         #expect(throws: LabResultValidationError.invalidValue) { try invalid.validate() }

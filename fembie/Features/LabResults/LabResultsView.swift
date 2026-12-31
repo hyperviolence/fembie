@@ -10,10 +10,20 @@ struct LabResultsView: View {
                 Section {
                     Toggle("Use latest E2 result for levels calibration", isOn: $model.useLatestE2ResultForCalibration)
                 } footer: {
-                    Text("Applies the difference between your E2 result and the model at the test's date/time to later estimates. Levels cannot go below zero.")
+                    Text(
+                        """
+                        Applies the difference between your E2 result and the model at the test's date/time to \
+                        later estimates. Levels cannot go below zero.
+                        """
+                    )
                     if model.useLatestE2ResultForCalibration {
                         if let result = model.latestE2Result {
-                            Text("Latest E2: \(result.value.formatted()) \(result.unit), \(result.recordedAt.formatted(date: .abbreviated, time: .shortened)).")
+                            Text(
+                                """
+                                Latest E2: \(result.value.formatted()) \(result.unit), \
+                                \(result.recordedAt.formatted(date: .abbreviated, time: .shortened)).
+                                """
+                            )
                         } else {
                             Text("No E2 result is saved. Add an E2 result to apply calibration.")
                         }
@@ -69,7 +79,10 @@ struct LabResultsView: View {
                                     Spacer()
                                     Text("\(result.value.formatted()) \(result.unit)")
                                 }
-                                Text(result.recordedAt, format: .dateTime.day().month(.abbreviated).year().hour().minute())
+                                Text(
+                                    result.recordedAt,
+                                    format: .dateTime.day().month(.abbreviated).year().hour().minute()
+                                )
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

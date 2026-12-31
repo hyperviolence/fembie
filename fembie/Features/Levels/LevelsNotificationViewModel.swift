@@ -49,7 +49,11 @@ final class LevelsNotificationViewModel {
             guard isCurrent(requestRevision, selected) else { return }
             guard allowed else {
                 preferences.enabled = false
-                message = "Notifications are disabled in iOS. Allow notifications for fembie in Settings, then turn this on again."
+                message =
+                    """
+                    Notifications are disabled in iOS. Allow notifications for fembie in Settings, then turn \
+                    this on again.
+                    """
                 _ = try await scheduler.replace(events: [])
                 scheduledCount = 0
                 return

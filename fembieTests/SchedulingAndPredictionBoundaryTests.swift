@@ -105,18 +105,19 @@ struct SchedulingAndPredictionBoundaryTests {
         let calculator = LevelsPredictionCalculator()
         let value = try regimen()
         let now = start.addingTimeInterval(10 * 86_400)
-        let valid = LabResult(id: UUID(), test: .e2, value: 100, recordedAt: start)
+        let valid = LabResult(id: UUID(), test: .estradiol, value: 100, recordedAt: start)
         _ = try await calculator.predict(regimen: value, now: now, calibrationResult: valid)
         _ = try await calculator.predict(regimen: value, now: now,
-            calibrationResult: LabResult(id: UUID(), test: .e2, value: 100, recordedAt: now))
+            calibrationResult: LabResult(id: UUID(), test: .estradiol, value: 100, recordedAt: now))
 
-        let wrongTest = LabResult(id: UUID(), test: .lh, value: 10, recordedAt: start)
+        let wrongTest = LabResult(id: UUID(), test: .luteinizingHormone, value: 10, recordedAt: start)
         await #expect(throws: LevelsPredictionError.self) {
             try await calculator.predict(regimen: value, now: now, calibrationResult: wrongTest)
         }
 
         let historicalData = Data("""
-        {"id":"00000000-0000-0000-0000-000000000001","test":"E2","value":100,"unit":"pmol/L","recordedAt":\(start.timeIntervalSinceReferenceDate)}
+        {"id":"00000000-0000-0000-0000-000000000001","test":"E2",
+         "value":100,"unit":"pmol/L","recordedAt":\(start.timeIntervalSinceReferenceDate)}
         """.utf8)
         let wrongUnit = try JSONDecoder().decode(LabResult.self, from: historicalData)
         await #expect(throws: LevelsPredictionError.self) {
@@ -125,13 +126,13 @@ struct SchedulingAndPredictionBoundaryTests {
 
         for date in [start.addingTimeInterval(-0.001), now.addingTimeInterval(0.001),
                      Date(timeIntervalSinceReferenceDate: .nan)] {
-            let lab = LabResult(id: UUID(), test: .e2, value: 100, recordedAt: date)
+            let lab = LabResult(id: UUID(), test: .estradiol, value: 100, recordedAt: date)
             await #expect(throws: (any Error).self) {
                 try await calculator.predict(regimen: value, now: now, calibrationResult: lab)
             }
         }
         for number in [Double.nan, .infinity, -.infinity] {
-            let lab = LabResult(id: UUID(), test: .e2, value: number, recordedAt: start)
+            let lab = LabResult(id: UUID(), test: .estradiol, value: number, recordedAt: start)
             await #expect(throws: (any Error).self) {
                 try await calculator.predict(regimen: value, now: now, calibrationResult: lab)
             }
@@ -146,7 +147,7 @@ struct SchedulingAndPredictionBoundaryTests {
         let points = try await LevelsPredictionCalculator().predict(
             regimen: value,
             now: now,
-            calibrationResult: LabResult(id: UUID(), test: .e2, value: 100, recordedAt: labDate)
+            calibrationResult: LabResult(id: UUID(), test: .estradiol, value: 100, recordedAt: labDate)
         )
         #expect(!points.contains { $0.timestamp == labDate })
         #expect(points.first?.timestamp == now.addingTimeInterval(-14 * 86_400))
@@ -158,7 +159,7 @@ struct SchedulingAndPredictionBoundaryTests {
         let points = try await LevelsPredictionCalculator().predict(
             regimen: value,
             now: start.addingTimeInterval(2 * 86_400),
-            calibrationResult: LabResult(id: UUID(), test: .e2, value: 0, recordedAt: labDate)
+            calibrationResult: LabResult(id: UUID(), test: .estradiol, value: 0, recordedAt: labDate)
         )
         let measurement = try #require(points.first { $0.timestamp == labDate })
         #expect(measurement.estradiolPicogramsPerMilliliter == 0)
