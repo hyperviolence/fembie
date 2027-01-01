@@ -65,7 +65,7 @@ final class LevelNotificationScheduler: LevelNotificationScheduling {
 
     nonisolated static func request(for event: LevelNotificationEvent) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = "fembie · Model estimate"
+        content.title = String(localized: "fembie · Model estimate")
         content.body = event.kind.notificationBody
         content.sound = .default
         var calendar = Calendar(identifier: .gregorian)

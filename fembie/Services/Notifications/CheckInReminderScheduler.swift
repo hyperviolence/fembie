@@ -36,8 +36,8 @@ final class CheckInReminderScheduler: CheckInReminderScheduling {
 
     static func request(hour: Int, minute: Int) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = "fembie · Check-in"
-        content.body = "How do you feel today? Record your mood, libido, and energy in fembie."
+        content.title = String(localized: "fembie · Check-in")
+        content.body = String(localized: "How do you feel today? Record your mood, libido, and energy in fembie.")
         content.sound = .default
         // No fixed date or time zone: repeat at this local wall-clock time each day.
         let components = DateComponents(hour: hour, minute: minute)

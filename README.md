@@ -73,6 +73,20 @@ To run on a physical device, select your own development team under the app
 target's **Signing & Capabilities** settings. Use a bundle identifier you can
 sign, select your connected device, and run the app.
 
+## Localization
+
+The app's English source strings and German, Russian, and Swedish translations
+are collected in `fembie/Localizable.xcstrings`.
+Xcode updates the catalog when exporting localizations. To refresh the extraction,
+run `xcodebuild -exportLocalizations -project fembie.xcodeproj -localizationPath <output-directory> -exportLanguage en`
+and review the catalog changes. Use localized resources for new user-facing text,
+including strings built outside SwiftUI views. Keep saved identifiers and
+user-entered names independent of translations.
+
+Localization preparation is in progress. Some dynamically constructed strings,
+including errors and other display names, are still English-only and need
+migration before a fully translated release.
+
 ## Build and test
 
 Build for the simulator without device signing:
